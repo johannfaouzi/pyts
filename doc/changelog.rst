@@ -19,6 +19,11 @@ Version 0.14.2
 - Fix :class:`pyts.classification.LearningShapelets`, whose training could
   loop forever when no step decreased the loss.
 
+- Fix :class:`pyts.transformation.ROCKET`, whose dilations never reached the
+  largest valid value when ``(n_timestamps - 1) / (kernel_size - 1)`` is not
+  an integer, as in the original algorithm. The features obtained with a
+  fixed ``random_state`` change (by Chen-Yang Su).
+
 Version 0.14.1
 --------------
 
