@@ -147,6 +147,13 @@ def test_warning_smaller_n_bins():
         discretizer._compute_bins(X_new, n_samples + 1, n_bins=5, strategy='quantile')
 
 
+def test_quantile_bins_are_invariant_to_positive_rescaling():
+    series = np.arange(8, dtype=np.float64)
+    X = np.vstack((series, series * 1e-10))
+    arr_actual = KBinsDiscretizer(n_bins=4, strategy='quantile').fit_transform(X)
+    np.testing.assert_array_equal(arr_actual, [[0, 0, 1, 1, 2, 2, 3, 3]] * 2)
+
+
 @pytest.mark.parametrize(
     'params, X, arr_desired',
     [

@@ -209,7 +209,7 @@ class KBinsDiscretizer(BaseEstimator, UnivariateTransformerMixin):
                 X, np.linspace(0, 100, self.n_bins + 1)[1:-1], axis=1
             ).T
             mask = np.c_[
-                ~np.isclose(0, np.diff(bin_edges, axis=1), rtol=0, atol=1e-8),
+                bin_edges[:, :-1] != bin_edges[:, 1:],
                 np.full((n_samples, 1), True),
             ]
             if (self.n_bins > 2) and np.any(~mask):
