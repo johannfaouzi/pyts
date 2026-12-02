@@ -5,7 +5,7 @@ Transformers
 
 Some algorithms make assumptions on the distribution of the data.
 Therefore it can be useful to transform time series so that they
-approximatively follow a given distribution.
+approximately follow a given distribution.
 Two transformers are made available:
 
 * :class:`pyts.preprocessing.PowerTransformer`

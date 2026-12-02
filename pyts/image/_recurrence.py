@@ -1,4 +1,4 @@
-"""Code for Reccurence Plot."""
+"""Code for Recurrence Plot."""
 
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause

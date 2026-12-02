@@ -181,6 +181,6 @@ the classic DTW score). Options for each method can be provided with the
       to audio synchronization". International Conference on Music
       Information Retrieval, 6(1), 192-197 (2006).
 
-    * S. Salvador ans P. Chan, "FastDTW: Toward Accurate Dynamic Time
+    * S. Salvador and P. Chan, "FastDTW: Toward Accurate Dynamic Time
       Warping in Linear Time and Space". KDD Workshop on Mining Temporal
       and Sequential Data, 70–80 (2004).

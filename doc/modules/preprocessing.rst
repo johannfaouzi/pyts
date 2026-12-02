@@ -65,7 +65,7 @@ Non-linear transformation
 
 Some algorithms make assumptions on the distribution of the data.
 Therefore it can be useful to transform time series so that they
-approximatively follow a given distribution. Two tools are made available:
+approximately follow a given distribution. Two tools are made available:
 
 - :class:`PowerTransformer`: each time series is transformed to be more Gaussian-like,
 - :class:`QuantileTransformer`: each time series is transformed using quantile information.

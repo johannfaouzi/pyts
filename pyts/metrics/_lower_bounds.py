@@ -106,7 +106,7 @@ def lower_bound_yi(
     X_train : array-like, shape = (n_samples_train, n_timestamps)
         Training set.
 
-    X_test: : array-like, shape = (n_samples_test, n_timestamps)
+    X_test : array-like, shape = (n_samples_test, n_timestamps)
         Test set.
 
     Returns
@@ -151,7 +151,7 @@ def lower_bound_kim(
     X_train : array-like, shape = (n_samples_train, n_timestamps)
         Training set.
 
-    X_test: : array-like, shape = (n_samples_test, n_timestamps)
+    X_test : array-like, shape = (n_samples_test, n_timestamps)
         Test set.
 
     Returns
@@ -538,7 +538,7 @@ def lower_bound_keogh(
         Training set. The warping envelopes are computed
         on this set.
 
-    X_test: : array-like, shape = (n_samples_test, n_timestamps)
+    X_test : array-like, shape = (n_samples_test, n_timestamps)
         Test set.
 
     region : array, shape = (2, n_timestamps)
@@ -598,7 +598,7 @@ def lower_bound_improved(
     X_train : array-like, shape = (n_samples_train, n_timestamps)
         Training set.
 
-    X_test: : array-like, shape = (n_samples_test, n_timestamps)
+    X_test : array-like, shape = (n_samples_test, n_timestamps)
         Test set.
 
     region : array, shape = (2, n_timestamps)
