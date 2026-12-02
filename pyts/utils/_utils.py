@@ -24,6 +24,22 @@ def _word_vectorizer_params() -> dict[str, Any]:
     return {'lowercase': False, 'token_pattern': r'\S+'}
 
 
+def _ceil_size(value: float) -> int:
+    """Round up a size computed as a fraction of another size.
+
+    Products such as ``0.07 * 100`` are not exact in floating point (they give
+    ``7.000000000000001``), so rounding them up directly would give one more
+    than the documented ``ceil(fraction * size)``. The product is rounded to 9
+    decimals before being rounded up.
+    """
+    return int(np.ceil(np.round(value, 9)))
+
+
+def _ceil_sizes(values: npt.NDArray[np.float64]) -> npt.NDArray[np.int64]:
+    """Array version of ``_ceil_size``."""
+    return np.ceil(np.round(values, 9)).astype('int64')
+
+
 def segmentation(
     ts_size: int,
     window_size: int,

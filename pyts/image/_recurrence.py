@@ -3,7 +3,6 @@
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause
 
-from math import ceil
 from typing import Any, Self, cast
 
 import numpy as np
@@ -14,6 +13,7 @@ from sklearn.base import BaseEstimator
 from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
+from pyts.utils._utils import _ceil_size
 
 
 def _trajectories(
@@ -282,7 +282,7 @@ class RecurrencePlot(BaseEstimator, UnivariateTransformerMixin):
                     "than 0 and lower than or equal to 1 "
                     f"(got {self.dimension})."
                 )
-            dimension = ceil(self.dimension * n_timestamps)
+            dimension = _ceil_size(self.dimension * n_timestamps)
 
         if not isinstance(self.time_delay, (int, np.integer, float, np.floating)):
             raise TypeError("'time_delay' must be an integer or a float.")
@@ -301,7 +301,7 @@ class RecurrencePlot(BaseEstimator, UnivariateTransformerMixin):
                     "than 0 and lower than or equal to 1 "
                     f"(got {self.time_delay})."
                 )
-            time_delay = ceil(self.time_delay * n_timestamps)
+            time_delay = _ceil_size(self.time_delay * n_timestamps)
 
         if n_timestamps - (dimension - 1) * time_delay < 1:
             raise ValueError(

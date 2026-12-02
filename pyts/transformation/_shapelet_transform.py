@@ -21,7 +21,7 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _windowed_view
+from pyts.utils._utils import _ceil_sizes, _windowed_view
 
 # ``_extract_all_shapelets`` groups shapelets by window length: 'shapelets'
 # is a list of 2D arrays (one per window size), 'lengths' a list of plain
@@ -658,7 +658,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
                         "all must be greater than 0 and lower than or equal "
                         "to 1."
                     )
-                window_sizes = np.ceil(window_sizes * n_timestamps).astype('int64')
+                window_sizes = _ceil_sizes(window_sizes * n_timestamps)
             else:
                 if not (
                     np.min(window_sizes) > 0 and np.max(window_sizes) <= n_timestamps
@@ -697,7 +697,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
                         "all must be greater than 0 and lower than or equal "
                         "to 1."
                     )
-                window_steps = np.ceil(window_steps * n_timestamps).astype('int64')
+                window_steps = _ceil_sizes(window_steps * n_timestamps)
             else:
                 if not (
                     (np.min(window_steps) > 0)

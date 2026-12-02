@@ -13,6 +13,8 @@ from numba import njit, prange
 from numba import types as nb_types
 from sklearn.utils import check_array
 
+from pyts.utils._utils import _ceil_size
+
 _Dist = Callable[[float, float], float]
 
 # ``dist`` is a first-class numba function: ``cost_matrix``'s docstring
@@ -553,7 +555,7 @@ def _check_sakoe_chiba_params(
                 "0. and 1. To set the size of the sakoe-chiba "
                 "manually, 'window_size' must be an integer."
             )
-        window_size = ceil(window_size * (n_timestamps - 1))
+        window_size = _ceil_size(window_size * (n_timestamps - 1))
     else:
         if not 0 <= window_size <= (n_timestamps - 1):
             raise ValueError(

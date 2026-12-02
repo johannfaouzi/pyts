@@ -3,7 +3,6 @@
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause
 
-from math import ceil
 from typing import Any, Self, cast
 
 import numpy as np
@@ -14,6 +13,7 @@ from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
 from pyts.utils import segmentation
+from pyts.utils._utils import _ceil_size
 
 
 @njit(
@@ -161,7 +161,7 @@ class PiecewiseAggregateApproximation(BaseEstimator, UnivariateTransformerMixin)
                         "than 0 and lower than or equal to 1 "
                         f"(got {self.window_size})."
                     )
-                window_size = ceil(self.window_size * n_timestamps)
+                window_size = _ceil_size(self.window_size * n_timestamps)
             output_size = None
         else:
             if not isinstance(self.output_size, (int, np.integer, float, np.floating)):
@@ -183,7 +183,7 @@ class PiecewiseAggregateApproximation(BaseEstimator, UnivariateTransformerMixin)
                         "than 0 and lower than or equal to 1 "
                         f"(got {self.output_size})."
                     )
-                output_size = ceil(self.output_size * n_timestamps)
+                output_size = _ceil_size(self.output_size * n_timestamps)
             window_size, remainder = divmod(n_timestamps, output_size)
             if remainder != 0:
                 window_size += 1

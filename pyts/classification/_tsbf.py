@@ -3,7 +3,6 @@
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause
 
-from math import ceil
 from typing import Any, Literal, Self, cast
 
 import numpy as np
@@ -20,6 +19,7 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateClassifierMixin, UnivariateTransformerMixin
+from pyts.utils._utils import _ceil_size
 
 
 @njit(
@@ -264,7 +264,7 @@ class IntervalFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
                     "greater than 0 and lower than or equal to 1 "
                     f"(got {self.min_subsequence_size})."
                 )
-            min_subsequence_size = ceil(self.min_subsequence_size * n_timestamps)
+            min_subsequence_size = _ceil_size(self.min_subsequence_size * n_timestamps)
 
         if not isinstance(
             self.min_interval_size, (int, np.integer, float, np.floating)
@@ -283,7 +283,7 @@ class IntervalFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
                     "If 'min_interval_size' is a float, it must be greater "
                     f"than 0 (got {self.min_interval_size})."
                 )
-            min_interval_size = ceil(self.min_interval_size * n_timestamps)
+            min_interval_size = _ceil_size(self.min_interval_size * n_timestamps)
 
         if min_interval_size > min_subsequence_size:
             raise ValueError(
@@ -316,7 +316,7 @@ class IntervalFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
                     "If 'n_subsequences' is a float, it must be greater "
                     f"than 0 (got {self.n_subsequences})."
                 )
-            n_subsequences = ceil(self.n_subsequences * n_timestamps)
+            n_subsequences = _ceil_size(self.n_subsequences * n_timestamps)
 
         rng = check_random_state(self.random_state)
 

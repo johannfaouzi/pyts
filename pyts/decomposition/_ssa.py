@@ -4,7 +4,6 @@
 # License: BSD-3-Clause
 
 import itertools
-from math import ceil
 from typing import Self, cast
 
 import numpy as np
@@ -15,7 +14,7 @@ from sklearn.base import BaseEstimator
 from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _windowed_view
+from pyts.utils._utils import _ceil_size, _windowed_view
 
 
 @njit(
@@ -383,7 +382,7 @@ class SingularSpectrumAnalysis(BaseEstimator, UnivariateTransformerMixin):
                     "than 0 and lower than or equal to 1 "
                     f"(got {self.window_size})."
                 )
-            window_size = max(2, ceil(self.window_size * n_timestamps))
+            window_size = max(2, _ceil_size(self.window_size * n_timestamps))
 
         if not (
             self.groups is None
