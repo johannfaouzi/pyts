@@ -3,7 +3,6 @@
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause
 
-from math import ceil
 from typing import Any, Self, cast
 from warnings import warn
 
@@ -15,6 +14,7 @@ from sklearn.utils.validation import check_array, check_is_fitted, check_X_y
 
 from pyts._base import UnivariateTransformerMixin
 from pyts.preprocessing import StandardScaler
+from pyts.utils._utils import _ceil_size
 
 
 class DiscreteFourierTransform(BaseEstimator, UnivariateTransformerMixin):
@@ -290,9 +290,9 @@ class DiscreteFourierTransform(BaseEstimator, UnivariateTransformerMixin):
                     "than 0 and lower than or equal to 1."
                 )
             if self.drop_sum:
-                n_coefs = ceil(self.n_coefs * (n_timestamps - 1))
+                n_coefs = _ceil_size(self.n_coefs * (n_timestamps - 1))
             else:
-                n_coefs = ceil(self.n_coefs * n_timestamps)
+                n_coefs = _ceil_size(self.n_coefs * n_timestamps)
         else:
             n_coefs = (n_timestamps - 1) if self.drop_sum else n_timestamps
         return n_coefs

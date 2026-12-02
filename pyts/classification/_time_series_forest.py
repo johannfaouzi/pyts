@@ -3,7 +3,6 @@
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause
 
-from math import ceil
 from typing import Any, Self, cast
 
 import numpy as np
@@ -21,6 +20,7 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateClassifierMixin, UnivariateTransformerMixin
+from pyts.utils._utils import _ceil_size
 
 
 @njit(
@@ -177,7 +177,7 @@ class WindowFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
                     "If 'n_windows' is a float, it must be greater "
                     f"than 0 (got {self.n_windows})."
                 )
-            n_windows = ceil(self.n_windows * n_timestamps)
+            n_windows = _ceil_size(self.n_windows * n_timestamps)
 
         if not isinstance(self.min_window_size, (int, np.integer, float, np.floating)):
             raise TypeError("'min_window_size' must be an integer or a float.")
@@ -196,7 +196,7 @@ class WindowFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
                     "than 0 and lower than or equal to 1 "
                     f"(got {self.min_window_size})."
                 )
-            min_window_size = ceil(self.min_window_size * n_timestamps)
+            min_window_size = _ceil_size(self.min_window_size * n_timestamps)
 
         rng = check_random_state(self.random_state)
 

@@ -5,7 +5,6 @@
 
 import warnings
 from itertools import chain
-from math import ceil
 from typing import Any, Literal, Self, cast
 
 import numpy as np
@@ -35,7 +34,7 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateClassifierMixin
-from pyts.utils._utils import _windowed_view
+from pyts.utils._utils import _ceil_size, _windowed_view
 
 # A ragged collection of shapelets, grouped by length: one 2D array of
 # shape (n_shapelets_per_size, length) per shapelet length/scale.
@@ -1039,7 +1038,7 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
                     "greater than 0 and lower than or equal to 1 "
                     f"(got {self.n_shapelets_per_size})."
                 )
-            n_shapelets_per_size = ceil(self.n_shapelets_per_size * n_timestamps)
+            n_shapelets_per_size = _ceil_size(self.n_shapelets_per_size * n_timestamps)
 
         if not isinstance(
             self.min_shapelet_length, (int, np.integer, float, np.floating)
@@ -1063,7 +1062,7 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
                     "greater than 0 and lower than or equal to 1 "
                     f"(got {self.min_shapelet_length})."
                 )
-            min_shapelet_length = ceil(self.min_shapelet_length * n_timestamps)
+            min_shapelet_length = _ceil_size(self.min_shapelet_length * n_timestamps)
 
         if not (
             isinstance(self.shapelet_scale, (int, np.integer))

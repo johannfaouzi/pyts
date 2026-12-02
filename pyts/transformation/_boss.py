@@ -3,7 +3,6 @@
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause
 
-from math import ceil
 from typing import Any, Self, cast
 
 import numpy as np
@@ -16,7 +15,7 @@ from sklearn.utils.validation import check_array, check_is_fitted
 
 from pyts._base import UnivariateTransformerMixin
 from pyts.approximation import SymbolicFourierApproximation
-from pyts.utils._utils import _windowed_view, _word_vectorizer_params
+from pyts.utils._utils import _ceil_size, _windowed_view, _word_vectorizer_params
 
 
 class BOSS(BaseEstimator, UnivariateTransformerMixin):
@@ -363,7 +362,7 @@ class BOSS(BaseEstimator, UnivariateTransformerMixin):
                     "If 'window_size' is a float, it must be greater "
                     "than 0 and lower than or equal to 1."
                 )
-            window_size = ceil(self.window_size * n_timestamps)
+            window_size = _ceil_size(self.window_size * n_timestamps)
 
         if not isinstance(self.window_step, (int, np.integer, float, np.floating)):
             raise TypeError("'window_step' must be an integer or a float.")
@@ -381,7 +380,7 @@ class BOSS(BaseEstimator, UnivariateTransformerMixin):
                     "If 'window_step' is a float, it must be greater "
                     "than 0 and lower than or equal to 1."
                 )
-            window_step = ceil(self.window_step * n_timestamps)
+            window_step = _ceil_size(self.window_step * n_timestamps)
         if self.drop_sum:
             if not self.word_size <= (window_size - 1):
                 raise ValueError(

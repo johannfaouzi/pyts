@@ -22,6 +22,11 @@ Version 0.14.2
 - Fix :class:`pyts.classification.LearningShapelets`, whose training could
   loop forever when no step decreased the loss.
 
+- Fix the sizes given as a fraction of the length of the time series (window
+  sizes, image sizes, numbers of coefficients, etc.), which could be one more
+  than the documented ``ceil(fraction * n_timestamps)`` because of
+  floating-point errors (``0.07 * 100`` gives ``7.000000000000001``).
+
 - Fix :class:`pyts.transformation.ROCKET`, whose dilations never reached the
   largest valid value when ``(n_timestamps - 1) / (kernel_size - 1)`` is not
   an integer, as in the original algorithm. The features obtained with a

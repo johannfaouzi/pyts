@@ -3,7 +3,6 @@
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause
 
-from math import ceil
 from typing import Any, Self, cast
 
 import numpy as np
@@ -15,6 +14,7 @@ from sklearn.utils.validation import check_array
 from pyts._base import UnivariateTransformerMixin
 from pyts.preprocessing import KBinsDiscretizer
 from pyts.utils import segmentation
+from pyts.utils._utils import _ceil_size
 
 
 @njit("float64[:,:,:](int64[:,:], int64, int64, int64)")
@@ -273,7 +273,7 @@ class MarkovTransitionField(BaseEstimator, UnivariateTransformerMixin):
                     "If 'image_size' is a float, it must be greater than 0 "
                     f"and lower than or equal to 1 (got {self.image_size})."
                 )
-            image_size = ceil(self.image_size * n_timestamps)
+            image_size = _ceil_size(self.image_size * n_timestamps)
         if not isinstance(self.n_bins, (int, np.integer)):
             raise TypeError("'n_bins' must be an integer.")
         if not self.n_bins >= 2:

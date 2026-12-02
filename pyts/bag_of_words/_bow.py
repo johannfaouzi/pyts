@@ -3,7 +3,6 @@
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause
 
-from math import ceil
 from typing import Any, Self, cast
 
 import numpy as np
@@ -19,7 +18,7 @@ from pyts.approximation import (
 )
 from pyts.preprocessing import KBinsDiscretizer, StandardScaler
 from pyts.preprocessing._discretizer import _digitize
-from pyts.utils._utils import _windowed_view
+from pyts.utils._utils import _ceil_size, _windowed_view
 
 
 class WordExtractor(BaseEstimator, UnivariateTransformerMixin):
@@ -153,7 +152,7 @@ class WordExtractor(BaseEstimator, UnivariateTransformerMixin):
                     "If 'window_size' is a float, it must be greater than 0 "
                     f"and lower than or equal to 1 (got {self.window_size})."
                 )
-            window_size = ceil(self.window_size * n_timestamps)
+            window_size = _ceil_size(self.window_size * n_timestamps)
         if not isinstance(self.window_step, (int, np.integer, float, np.floating)):
             raise TypeError("'window_step' must be an integer or a float.")
         if isinstance(self.window_step, (int, np.integer)):
@@ -170,7 +169,7 @@ class WordExtractor(BaseEstimator, UnivariateTransformerMixin):
                     "If 'window_step' is a float, it must be greater than 0 "
                     f"and lower than or equal to 1 (got {self.window_step})."
                 )
-            window_step = ceil(self.window_step * n_timestamps)
+            window_step = _ceil_size(self.window_step * n_timestamps)
         return window_size, window_step
 
 
@@ -462,7 +461,7 @@ class BagOfWords(BaseEstimator, TransformerMixin):
                     "than 0 and lower than or equal to 1 "
                     f"(got {self.window_size})."
                 )
-            window_size = ceil(self.window_size * n_timestamps)
+            window_size = _ceil_size(self.window_size * n_timestamps)
 
         if not isinstance(self.word_size, (int, np.integer, float, np.floating)):
             raise TypeError("'word_size' must be an integer or a float.")
@@ -481,7 +480,7 @@ class BagOfWords(BaseEstimator, TransformerMixin):
                     "than 0 and lower than or equal to 1 "
                     f"(got {self.word_size})."
                 )
-            word_size = ceil(self.word_size * window_size)
+            word_size = _ceil_size(self.word_size * window_size)
 
         if not isinstance(self.n_bins, (int, np.integer)):
             raise TypeError("'n_bins' must be an integer.")
@@ -513,7 +512,7 @@ class BagOfWords(BaseEstimator, TransformerMixin):
                     "If 'window_step' is a float, it must be greater than 0 "
                     f"and lower than or equal to 1 (got {self.window_step})."
                 )
-            window_step = ceil(self.window_step * n_timestamps)
+            window_step = _ceil_size(self.window_step * n_timestamps)
 
         if self.threshold_std is not None and not isinstance(
             self.threshold_std, (int, np.integer, float, np.floating)
