@@ -56,6 +56,10 @@ def test_parameter_check_make_cylinder_bell_funnel(params, error, err_msg):
         ({'n_samples': 10, 'weights': (0.5, 0.5, 0.0)}, [5, 5]),
         ({'n_samples': 10, 'weights': (0.5, 0.5)}, [5, 5]),
         ({'n_samples': 10, 'weights': (0.8, 0.2)}, [8, 2]),
+        # Weights summing to less than 1: the remaining samples are
+        # distributed over the classes in turn.
+        ({'n_samples': 30, 'weights': (0.1, 0.1, 0.1)}, [10, 10, 10]),
+        ({'n_samples': 10, 'weights': (0.5, 0.2, 0.1)}, [6, 3, 1]),
     ],
 )
 def test_class_balance_make_cylinder_bell_funnel(params, class_balance_desired):
