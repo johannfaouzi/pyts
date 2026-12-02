@@ -279,7 +279,15 @@ class MultipleCoefficientBinning(BaseEstimator, UnivariateTransformerMixin):
         bins = np.empty((n_timestamps, n_bins - 1))
         clf = DecisionTreeClassifier(criterion='entropy', max_leaf_nodes=n_bins)
         for i in range(n_timestamps):
-            clf.fit(X[:, i][:, None], y)
+            # The tree is fitted on the ranks of the distinct values rather
+            # than on the values themselves: scikit-learn's trees convert
+            # the data to float32 and ignore features whose range is below
+            # 1e-7, so very small or offset values would be merged or never
+            # split. The splits only depend on the order of the values, and
+            # each threshold is mapped back to the midpoint between the two
+            # distinct values it separates.
+            values, ranks = np.unique(X[:, i], return_inverse=True)
+            clf.fit(ranks.astype(np.float64)[:, None], y)
             # sklearn's Tree is a Cython extension type with no stub for
             # its attributes (threshold, children_left, ...).
             threshold = clf.tree_.threshold[  # pyrefly: ignore[missing-attribute]
@@ -291,5 +299,7 @@ class MultipleCoefficientBinning(BaseEstimator, UnivariateTransformerMixin):
                     "Consider trying with a smaller number of bins or "
                     "removing this timestamp."
                 )
-            bins[i] = threshold
+            # A threshold between the ranks k and k + 1 is k + 0.5.
+            below = np.floor(threshold).astype(np.int64)
+            bins[i] = (values[below] + values[below + 1]) / 2
         return np.sort(bins, axis=1)

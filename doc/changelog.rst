@@ -7,6 +7,14 @@ Change Log
 Version 0.14.2
 --------------
 
+- Fix :class:`pyts.approximation.MultipleCoefficientBinning` with
+  ``strategy='entropy'`` (also used by
+  :class:`pyts.approximation.SymbolicFourierApproximation`,
+  :class:`pyts.transformation.BOSS` and :class:`pyts.transformation.WEASEL`),
+  whose bins depended on the scale of the data: it raised an error for values
+  varying by less than about 1e-7 and merged distinct values with a large
+  offset.
+
 - Add a ``voting`` parameter to
   :class:`pyts.multivariate.classification.MultivariateClassifier`: with
   ``voting='soft'``, the class probabilities of the classifiers are averaged

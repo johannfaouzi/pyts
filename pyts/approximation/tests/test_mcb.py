@@ -312,3 +312,38 @@ def test_fit_transform(params):
     arr_1 = MultipleCoefficientBinning(**params).fit(X, y).transform(X)
     arr_2 = MultipleCoefficientBinning(**params).fit_transform(X, y)
     np.testing.assert_array_equal(arr_1, arr_2)
+
+
+@pytest.mark.parametrize(
+    'scale, offset', [(1e-10, 0.0), (1e-7, 0.0), (1.0, 1e6), (1e8, 0.0)]
+)
+def test_entropy_bins_invariant_to_scale_and_offset(scale, offset):
+    """The 'entropy' bins do not depend on the scale and offset of the data.
+
+    scikit-learn's decision trees convert the data to float32 and ignore
+    features whose range is below 1e-7: very small values could not be split,
+    and large offsets merged distinct values.
+    """
+    rng = np.random.RandomState(42)
+    X_ent = rng.randn(60, 4)
+    y_ent = np.repeat([0, 1, 2], 20)
+    X_ent[y_ent == 1] += 1.5
+    X_ent[y_ent == 2] += 3
+    mcb = MultipleCoefficientBinning(n_bins=3, strategy='entropy')
+    arr_desired = mcb.fit_transform(X_ent, y_ent)
+    bin_edges_desired = mcb.bin_edges_
+
+    mcb_scaled = MultipleCoefficientBinning(n_bins=3, strategy='entropy')
+    arr_actual = mcb_scaled.fit_transform(X_ent * scale + offset, y_ent)
+    np.testing.assert_array_equal(arr_actual, arr_desired)
+    np.testing.assert_allclose(
+        mcb_scaled.bin_edges_, bin_edges_desired * scale + offset, rtol=1e-12
+    )
+
+
+def test_entropy_bins_are_midpoints():
+    """Each 'entropy' bin edge lies halfway between two consecutive values."""
+    X_mid = np.array([[0.0], [1.0], [2.0], [10.0], [11.0], [12.0]])
+    y_mid = np.array([0, 0, 0, 1, 1, 1])
+    mcb = MultipleCoefficientBinning(n_bins=2, strategy='entropy').fit(X_mid, y_mid)
+    np.testing.assert_allclose(mcb.bin_edges_, [[6.0]])
