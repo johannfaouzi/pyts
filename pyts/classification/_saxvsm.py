@@ -196,6 +196,12 @@ class SAXVSM(UnivariateClassifierMixin, BaseEstimator):
             overlapping=self.overlapping,
             alphabet=self.alphabet,
         )
+        # Resolve float sizes with the length of the training series, so that
+        # test series of another length are cut into words of the same size.
+        window_size, word_size, window_step, _ = bow._check_params(X.shape[1])
+        bow.set_params(
+            window_size=window_size, word_size=word_size, window_step=window_step
+        )
         X_bow = bow.fit_transform(X)
 
         X_class = [' '.join(X_bow[y_ind == classe]) for classe in range(n_classes)]
@@ -232,7 +238,7 @@ class SAXVSM(UnivariateClassifierMixin, BaseEstimator):
         Returns
         -------
         X : array-like, shape (n_samples, n_classes)
-            osine similarity between the document-term matrix and X.
+            Cosine similarity between the document-term matrix and X.
 
         """
         check_is_fitted(self, ['vocabulary_', 'tfidf_', 'idf_', '_tfidf', 'classes_'])

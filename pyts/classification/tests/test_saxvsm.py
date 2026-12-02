@@ -152,3 +152,25 @@ def test_actual_results_strategy_quantile():
     pred_actual = clf.fit(X, y).predict(X)
     pred_desired = cosine_similarity(freq, tf).argmax(axis=1)
     np.testing.assert_array_equal(pred_actual, pred_desired)
+
+
+def test_float_sizes_resolved_with_training_series():
+    """Float sizes are resolved in ``fit`` and reused for other lengths.
+
+    They used to be resolved again with the length of the test series, whose
+    words were then not comparable with the training vocabulary.
+    """
+    rng = np.random.RandomState(0)
+    X_fit, y_fit = rng.randn(10, 60), np.repeat([0, 1], 5)
+    clf = SAXVSM(window_size=0.25, word_size=0.5, window_step=0.05)
+    clf.fit(X_fit, y_fit)
+    params = clf._bow.get_params()
+    assert (params['window_size'], params['word_size'], params['window_step']) == (
+        15,
+        8,
+        3,
+    )
+    X_test = rng.randn(3, 40)
+    word_sizes = {len(word) for word in ' '.join(clf._bow.transform(X_test)).split()}
+    assert word_sizes == {8}
+    assert clf.predict(X_test).shape == (3,)

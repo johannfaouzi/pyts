@@ -986,3 +986,16 @@ def test_integer_bin_edges(bins):
         clf.predict_proba(X_arange), reference.predict_proba(X_arange)
     )
     np.testing.assert_array_equal(clf.predict(X_arange), reference.predict(X_arange))
+
+
+def test_transform_series_of_another_length():
+    """Series of another length than in ``fit`` raise a clear error."""
+    rng = np.random.RandomState(0)
+    X_fit = rng.randn(10, 20)
+    msg_error = (
+        "The number of timestamps in X must be the same as the number of "
+        "timestamps when `fit` was called (20 != 15)."
+    )
+    extractor = IntervalFeatureExtractor(random_state=0).fit(X_fit)
+    with pytest.raises(ValueError, match=re.escape(msg_error)):
+        extractor.transform(rng.randn(3, 15))

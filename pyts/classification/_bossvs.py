@@ -230,7 +230,6 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
 
         self._window_size = window_size
         self._window_step = window_step
-        self._n_windows = n_windows
         self._tfidf = tfidf
         self._sfa = sfa
         return self
@@ -252,6 +251,11 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
         check_is_fitted(self, ['vocabulary_', 'tfidf_', 'idf_', '_tfidf'])
         X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
         n_samples, n_timestamps = X.shape
+        if n_timestamps < self._window_size:
+            raise ValueError(
+                "The time series must have at least as many timestamps as the "
+                f"window size used in `fit` ({n_timestamps} < {self._window_size})."
+            )
 
         X_windowed = _windowed_view(
             X, n_samples, n_timestamps, self._window_size, self._window_step
@@ -260,7 +264,9 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
 
         X_sfa = self._sfa.transform(X_windowed)
         X_word = np.asarray([''.join(X_sfa[i]) for i in range(X_sfa.shape[0])])
-        X_word = X_word.reshape(n_samples, self._n_windows)
+        # The number of windows depends on the length of the series, which
+        # may differ from the one seen in ``fit``.
+        X_word = X_word.reshape(n_samples, -1)
 
         if self.numerosity_reduction:
             not_equal = np.c_[X_word[:, 1:] != X_word[:, :-1], np.full(n_samples, True)]
