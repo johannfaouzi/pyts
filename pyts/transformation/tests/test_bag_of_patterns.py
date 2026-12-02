@@ -110,3 +110,19 @@ def test_fit_transform(params):
         np.testing.assert_array_equal(arr_1, arr_2)
     else:
         np.testing.assert_array_equal(arr_1.toarray(), arr_2.toarray())
+
+
+def test_float_sizes_resolved_with_training_series():
+    """Float sizes are resolved in ``fit`` and reused for other lengths."""
+    rng = np.random.RandomState(0)
+    bop = BagOfPatterns(
+        window_size=0.25, word_size=0.5, numerosity_reduction=False, sparse=False
+    )
+    X_fit = rng.randn(10, 60)
+    bop.fit(X_fit)
+    params = bop._bow.get_params()
+    assert (params['window_size'], params['word_size']) == (15, 8)
+    # A shorter series gives words of the same size as the training series.
+    words = ' '.join(bop._bow.transform(X_fit[:, :40])).split()
+    assert {len(word) for word in words} == {8}
+    assert bop.transform(X_fit[:, :40]).shape == (10, len(bop.vocabulary_))

@@ -147,18 +147,8 @@ class BagOfPatterns(BaseEstimator, UnivariateTransformerMixin):
 
         """
         # Transform each time series into a bag of words
-        bow = BagOfWords(
-            window_size=self.window_size,
-            word_size=self.word_size,
-            n_bins=self.n_bins,
-            strategy=self.strategy,
-            numerosity_reduction=self.numerosity_reduction,
-            window_step=self.window_step,
-            norm_mean=self.norm_mean,
-            norm_std=self.norm_std,
-            overlapping=self.overlapping,
-            alphabet=self.alphabet,
-        )
+        X = check_array(X, dtype=np.float64)
+        bow = self._bag_of_words(X.shape[1])
         X_bow = bow.transform(X)
 
         # Learn the vocabulary
@@ -166,6 +156,7 @@ class BagOfPatterns(BaseEstimator, UnivariateTransformerMixin):
         vectorizer.fit(X_bow)
         self.vocabulary_ = {value: key for key, value in vectorizer.vocabulary_.items()}
         self._vectorizer = vectorizer
+        self._bow = bow
         return self
 
     def transform(self, X: npt.ArrayLike) -> npt.NDArray[np.int64] | csr_matrix:
@@ -183,22 +174,10 @@ class BagOfPatterns(BaseEstimator, UnivariateTransformerMixin):
 
         """
         X = check_array(X, dtype=np.float64)
-        check_is_fitted(self, 'vocabulary_')
+        check_is_fitted(self, ['vocabulary_', '_bow'])
 
         # Transform each time series into a bag of words
-        bow = BagOfWords(
-            window_size=self.window_size,
-            word_size=self.word_size,
-            n_bins=self.n_bins,
-            strategy=self.strategy,
-            numerosity_reduction=self.numerosity_reduction,
-            window_step=self.window_step,
-            norm_mean=self.norm_mean,
-            norm_std=self.norm_std,
-            overlapping=self.overlapping,
-            alphabet=self.alphabet,
-        )
-        X_bow = bow.transform(X)
+        X_bow = self._bow.transform(X)
 
         # Derive frequencies for each word in the vocabulary
         X_bop = self._vectorizer.transform(X_bow)
@@ -233,6 +212,30 @@ class BagOfPatterns(BaseEstimator, UnivariateTransformerMixin):
 
         """
         # Transform each time series into a bag of words
+        X = check_array(X, dtype=np.float64)
+        bow = self._bag_of_words(X.shape[1])
+        X_bow = bow.transform(X)
+
+        # Derive frequencies of each word
+        vectorizer = CountVectorizer(**_word_vectorizer_params())
+        X_bop = vectorizer.fit_transform(X_bow)
+        self.vocabulary_ = {value: key for key, value in vectorizer.vocabulary_.items()}
+        self._vectorizer = vectorizer
+        self._bow = bow
+        if not self.sparse:
+            # Same generic-`spmatrix`-inference issue as in transform()
+            # above: CountVectorizer.fit_transform really returns a
+            # concrete sparse matrix, which does have `toarray`.
+            return X_bop.toarray()  # pyrefly: ignore[missing-attribute]
+        return csr_matrix(X_bop)
+
+    def _bag_of_words(self, n_timestamps: int) -> BagOfWords:
+        """BagOfWords with the sizes resolved for the training series.
+
+        Float sizes are resolved with the length of the training series, so
+        that series of another length given to ``transform`` are cut into
+        words of the same size.
+        """
         bow = BagOfWords(
             window_size=self.window_size,
             word_size=self.word_size,
@@ -245,16 +248,7 @@ class BagOfPatterns(BaseEstimator, UnivariateTransformerMixin):
             overlapping=self.overlapping,
             alphabet=self.alphabet,
         )
-        X_bow = bow.transform(X)
-
-        # Derive frequencies of each word
-        vectorizer = CountVectorizer(**_word_vectorizer_params())
-        X_bop = vectorizer.fit_transform(X_bow)
-        self.vocabulary_ = {value: key for key, value in vectorizer.vocabulary_.items()}
-        self._vectorizer = vectorizer
-        if not self.sparse:
-            # Same generic-`spmatrix`-inference issue as in transform()
-            # above: CountVectorizer.fit_transform really returns a
-            # concrete sparse matrix, which does have `toarray`.
-            return X_bop.toarray()  # pyrefly: ignore[missing-attribute]
-        return csr_matrix(X_bop)
+        window_size, word_size, window_step, _ = bow._check_params(n_timestamps)
+        return bow.set_params(
+            window_size=window_size, word_size=word_size, window_step=window_step
+        )

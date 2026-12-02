@@ -232,3 +232,19 @@ def test_window_starts_cover_every_valid_position():
     np.testing.assert_array_equal(np.unique(indices[:, 0]), np.arange(6))
     assert np.all(indices[:, 1] - indices[:, 0] >= 3)
     assert np.all(indices[:, 1] <= 8)
+
+
+def test_transform_series_of_another_length():
+    """Series of another length than in ``fit`` raise a clear error."""
+    rng = np.random.RandomState(0)
+    X_fit, y_fit = rng.randn(10, 20), np.repeat([0, 1], 5)
+    msg_error = (
+        "The number of timestamps in X must be the same as the number of "
+        "timestamps when `fit` was called (20 != 15)."
+    )
+    extractor = WindowFeatureExtractor(random_state=0).fit(X_fit)
+    with pytest.raises(ValueError, match=re.escape(msg_error)):
+        extractor.transform(rng.randn(3, 15))
+    clf = TimeSeriesForest(n_estimators=5, random_state=0).fit(X_fit, y_fit)
+    with pytest.raises(ValueError, match=re.escape(msg_error)):
+        clf.predict(rng.randn(3, 15))

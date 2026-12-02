@@ -16,6 +16,18 @@ Version 0.14.2
   :class:`pyts.classification.LearningShapelets` for large squared distances,
   which could raise ``ZeroDivisionError`` during training (by Anton Soloviev).
 
+- Fix the handling of time series of another length than the training ones:
+
+  + :class:`pyts.classification.SAXVSM` and
+    :class:`pyts.transformation.BagOfPatterns` resolved float window and word
+    sizes again with the new length, which gave words not comparable with the
+    training vocabulary;
+  + :class:`pyts.transformation.BOSS` and
+    :class:`pyts.classification.BOSSVS` raised an obscure reshape error, and
+    now accept any series at least as long as the window;
+  + :class:`pyts.classification.TimeSeriesForest` and
+    :class:`pyts.classification.TSBF` raise a clear error.
+
 - Fix :class:`pyts.classification.LearningShapelets`, whose training could
   loop forever when no step decreased the loss.
 

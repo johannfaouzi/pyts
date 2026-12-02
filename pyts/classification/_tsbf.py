@@ -207,6 +207,7 @@ class IntervalFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
         # Save the relevant parameters as attributes
         self.interval_indices_ = interval_indices
         self.min_subsequence_size_ = min_subsequence_size
+        self._n_timestamps_fit = n_timestamps
 
         return self
 
@@ -228,6 +229,17 @@ class IntervalFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
 
         """
         X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
+        check_is_fitted(self, 'interval_indices_')
+        # The intervals are positions in the series seen in ``fit``: series of
+        # another length would give other features (or out-of-range indices).
+        # (``_n_timestamps_fit`` is missing if the indices were set by hand.)
+        n_timestamps_fit = getattr(self, '_n_timestamps_fit', X.shape[1])
+        if X.shape[1] != n_timestamps_fit:
+            raise ValueError(
+                "The number of timestamps in X must be the same as "
+                "the number of timestamps when `fit` was called "
+                f"({n_timestamps_fit} != {X.shape[1]})."
+            )
         n_samples = X.shape[0]
 
         # Extract the features from each interval

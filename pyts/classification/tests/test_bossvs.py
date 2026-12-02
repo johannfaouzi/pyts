@@ -215,3 +215,18 @@ def test_actual_results_numerosity_reduction():
         decision_function_actual, decision_function_desired, atol=1e-5, rtol=0
     )
     np.testing.assert_allclose(y_pred_actual, y_pred_desired, atol=1e-5, rtol=0)
+
+
+def test_predict_series_of_another_length():
+    """Series of another length are cut into the windows used in ``fit``."""
+    rng_length = np.random.RandomState(0)
+    X_fit = rng_length.randn(10, 60)
+    y_fit = np.repeat([0, 1], 5)
+    clf = BOSSVS(word_size=4, window_size=0.25).fit(X_fit, y_fit)
+    assert clf.predict(rng_length.randn(3, 40)).shape == (3,)
+    msg_error = (
+        "The time series must have at least as many timestamps as the window "
+        "size used in `fit` (10 < 15)."
+    )
+    with pytest.raises(ValueError, match=re.escape(msg_error)):
+        clf.predict(rng_length.randn(3, 10))
