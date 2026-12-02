@@ -3,12 +3,13 @@
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause
 
-from typing import Any, Self
+from typing import Any, Self, cast
 
+import numpy as np
 import numpy.typing as npt
 from sklearn.base import BaseEstimator
 from sklearn.pipeline import Pipeline
-from sklearn.utils.validation import check_is_fitted
+from sklearn.utils.validation import check_array, check_is_fitted
 
 from pyts._base import UnivariateTransformerMixin
 from pyts.approximation._dft import DiscreteFourierTransform
@@ -126,6 +127,8 @@ class SymbolicFourierApproximation(BaseEstimator, UnivariateTransformerMixin):
             ``strategy='entropy'.``
 
         """
+        X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
+        self._check_n_coefs(X.shape[1])
         dft = DiscreteFourierTransform(
             n_coefs=self.n_coefs,
             drop_sum=self._drop_sum(),
@@ -183,6 +186,8 @@ class SymbolicFourierApproximation(BaseEstimator, UnivariateTransformerMixin):
             Transformed data.
 
         """
+        X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
+        self._check_n_coefs(X.shape[1])
         dft = DiscreteFourierTransform(
             n_coefs=self.n_coefs,
             drop_sum=self._drop_sum(),
@@ -199,6 +204,21 @@ class SymbolicFourierApproximation(BaseEstimator, UnivariateTransformerMixin):
         self.support_ = self._pipeline.named_steps['dft'].support_
         self.bin_edges_ = self._pipeline.named_steps['mcb'].bin_edges_
         return X_sfa
+
+    def _check_n_coefs(self, n_timestamps: int) -> None:
+        # Without this check, DiscreteFourierTransform would report that
+        # 'drop_sum=True' although it was set implicitly.
+        if (
+            self._drop_sum()
+            and not self.drop_sum
+            and isinstance(self.n_coefs, (int, np.integer))
+            and not 1 <= self.n_coefs <= n_timestamps - 1
+        ):
+            raise ValueError(
+                "If 'n_coefs' is an integer, it must be greater than or "
+                "equal to 1 and lower than or equal to (n_timestamps - 1) "
+                "if 'norm_mean=True' and 'anova=False'."
+            )
 
     def _drop_sum(self) -> bool:
         """Whether the first Fourier coefficient is dropped.

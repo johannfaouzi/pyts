@@ -28,13 +28,16 @@ def _compute_expected_results(
     norm_std=False,
 ):
     """Compute the expected results."""
-    X = np.asarray(X)
+    # A copy, so that the shared test data are not modified in place.
+    X = np.array(X, dtype=np.float64)
     n_samples, n_timestamps = X.shape
     if norm_mean:
         X -= X.mean(axis=1)[:, None]
     if norm_std:
         X /= X.std(axis=1)[:, None]
     X_fft = np.fft.rfft(X)
+    if norm_mean:
+        X_fft[:, 0] = 0
     X_fft = np.vstack([np.real(X_fft), np.imag(X_fft)])
     if n_timestamps % 2 == 0:
         X_fft = X_fft.reshape(n_samples, n_timestamps + 2, order='F')
@@ -175,3 +178,20 @@ def test_fit_transform(X, params):
     arr_1 = DiscreteFourierTransform(**params).fit(X, y).transform(X)
     arr_2 = DiscreteFourierTransform(**params).fit_transform(X, y)
     np.testing.assert_array_equal(arr_1, arr_2)
+
+
+@pytest.mark.parametrize('X', [X_even, X_odd])
+@pytest.mark.parametrize('anova', [False, True])
+def test_norm_mean_first_coefficient_is_zero(X, anova):
+    """The sum of a centered series is exactly zero, not rounding noise."""
+    X_shifted = 1e3 + np.arange(X.size).reshape(X.shape) ** 1.5
+    dft = DiscreteFourierTransform(norm_mean=True, anova=anova)
+    if anova:
+        # Constant coefficients are discarded even if all are kept.
+        with pytest.warns(UserWarning, match="truncated"):
+            dft.fit(X_shifted, y)
+        assert 0 not in dft.support_
+    else:
+        X_new = dft.fit_transform(X_shifted, y)
+        np.testing.assert_array_equal(X_new[:, 0], 0)
+        np.testing.assert_array_equal(dft.transform(X_shifted)[:, 0], 0)

@@ -53,7 +53,9 @@ class WEASELMUSE(BaseEstimator, MultivariateTransformerMixin):
         is dropped. Otherwise, it is kept.
 
     norm_mean : bool (default = True)
-        If True, center each subseries before scaling.
+        If True, center each subseries before scaling. The first Fourier
+        coefficient of a centered subseries is zero, so it is not used in the
+        words.
 
     norm_std : bool (default = True)
         If True, scale each subseries to unit variance.

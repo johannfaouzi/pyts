@@ -55,7 +55,9 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
         is dropped. Otherwise, it is kept.
 
     norm_mean : bool (default = False)
-        If True, center each subseries before scaling.
+        If True, center each subseries before scaling. The first Fourier
+        coefficient of a centered subseries is zero, so it is not used in the
+        words.
 
     norm_std : bool (default = False)
         If True, scale each subseries to unit variance.
@@ -371,6 +373,14 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
                 raise ValueError(
                     "'word_size' must be lower than or equal to "
                     "(window_size - 1) if 'drop_sum=True'."
+                )
+        elif self.norm_mean and not self.anova:
+            # SymbolicFourierApproximation drops the first Fourier coefficient
+            # of centered windows, which is zero, unless ANOVA selects them.
+            if not self.word_size <= (window_size - 1):
+                raise ValueError(
+                    "'word_size' must be lower than or equal to "
+                    "(window_size - 1) if 'norm_mean=True' and 'anova=False'."
                 )
         else:
             if not self.word_size <= window_size:

@@ -15,6 +15,14 @@ Version 0.14.2
   varying by less than about 1e-7 and merged distinct values with a large
   offset.
 
+- Fix :class:`pyts.approximation.DiscreteFourierTransform` with
+  ``norm_mean=True``: the first Fourier coefficient is now exactly zero instead
+  of rounding errors, which
+  :class:`pyts.approximation.SymbolicFourierApproximation` could bin with
+  ``anova=True`` when all the coefficients were kept. Clarify the error raised
+  by :class:`pyts.transformation.BOSS` and :class:`pyts.classification.BOSSVS`
+  when ``word_size`` is too large with ``norm_mean=True`` and ``anova=False``.
+
 - Add a ``voting`` parameter to
   :class:`pyts.multivariate.classification.MultivariateClassifier`: with
   ``voting='soft'``, the class probabilities of the classifiers are averaged
