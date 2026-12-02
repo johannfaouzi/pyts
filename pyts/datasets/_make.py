@@ -43,7 +43,8 @@ def make_cylinder_bell_funnel(
         classes are balanced. Note that if ``len(weights) == 2``,
         then the last class weight is automatically inferred.
         More than ``n_samples`` samples may be returned if the sum of
-        ``weights`` exceeds 1.
+        ``weights`` exceeds 1. If it is lower than 1, the remaining samples
+        are assigned to each class in turn.
 
     shuffle : bool (default = True)
         If True, shuffle the samples.
@@ -136,8 +137,10 @@ def make_cylinder_bell_funnel(
     rng = check_random_state(random_state)
 
     n_samples_per_class = [int(n_samples * weights[k]) for k in range(3)]
+    # Distribute the samples lost by rounding down over the classes in turn
+    # (there can be more than 3 if the weights sum to less than 1).
     for i in range(n_samples - sum(n_samples_per_class)):
-        n_samples_per_class[i] += 1
+        n_samples_per_class[i % 3] += 1
     n_samples = sum(n_samples_per_class)
 
     y = (

@@ -12,6 +12,9 @@ Version 0.14.2
   ``voting='soft'``, the class probabilities of the classifiers are averaged
   and ``predict_proba`` is available.
 
+- Fix :func:`pyts.datasets.make_cylinder_bell_funnel`, which raised an
+  ``IndexError`` when three ``weights`` summing to less than 1 were given.
+
 - Stabilize the soft-minimum and its gradient in
   :class:`pyts.classification.LearningShapelets` for large squared distances,
   which could raise ``ZeroDivisionError`` during training (by Anton Soloviev).
