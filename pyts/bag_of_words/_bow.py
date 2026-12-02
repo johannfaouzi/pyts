@@ -39,8 +39,8 @@ class WordExtractor(BaseEstimator, UnivariateTransformerMixin):
         size will be computed as ``ceil(window_step * n_timestamps)``.
 
     numerosity_reduction : bool (default = True)
-        If True, delete sample-wise all but one occurence of back to back
-        identical occurences of the same words.
+        If True, delete sample-wise all but one occurrence of back to back
+        identical occurrences of the same words.
 
     Examples
     --------
@@ -206,8 +206,8 @@ class BagOfWords(BaseEstimator, TransformerMixin):
         - 'normal': Bin edges are quantiles from a standard normal distribution
 
     numerosity_reduction : bool (default = True)
-        If True, delete sample-wise all but one occurence of back to back
-        identical occurences of the same words.
+        If True, delete sample-wise all but one occurrence of back to back
+        identical occurrences of the same words.
 
     window_step : int or float (default = 1)
         Step of the sliding window. If float, it represents the percentage of

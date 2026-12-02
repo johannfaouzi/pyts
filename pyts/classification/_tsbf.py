@@ -112,7 +112,7 @@ class IntervalFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
     min_subsequence_size : int or float (default = 0.5)
         The minimum length of the subsequences. If float, it represents a
         percentage of the size of each time series. Note that the actual
-        minimum length of the subsequences may be slighty lower due to the use
+        minimum length of the subsequences may be slightly lower due to the use
         of the floor function.
 
     min_interval_size : int or float (default = 0.1)
@@ -334,7 +334,7 @@ class TSBF(UnivariateClassifierMixin, BaseEstimator):
     min_subsequence_size : int or float (default = 0.5)
         The minimum length of the subsequences. If float, it represents a
         percentage of the size of each time series. Note that the actual
-        minimum length of the subsequences may be slighty lower due to the use
+        minimum length of the subsequences may be slightly lower due to the use
         of the floor function.
 
     min_interval_size : int or float (default = 0.1)
@@ -417,7 +417,7 @@ class TSBF(UnivariateClassifierMixin, BaseEstimator):
 
     bootstrap : bool (default = True)
         Whether bootstrap samples are used when building trees. If False, the
-        whole datset is used to build each tree.
+        whole dataset is used to build each tree.
 
     oob_score : bool (default = False)
         Whether to use out-of-bag samples to estimate

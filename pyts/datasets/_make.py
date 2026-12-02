@@ -49,13 +49,13 @@ def make_cylinder_bell_funnel(
     shuffle : bool (default = True)
         If True, shuffle the samples.
 
-    return_params : bool (default = False)
-        If True, a dictionary containing the parameters used to make the
-        time series is returned.
-
     random_state : int, RandomState instance or None (default = None)
         Determines random number generation for dataset creation. Pass an int
         for reproducible output across multiple function calls.
+
+    return_params : bool (default = False)
+        If True, a dictionary containing the parameters used to make the
+        time series is returned.
 
     Returns
     -------
@@ -89,8 +89,8 @@ def make_cylinder_bell_funnel(
         \epsilon(t)
 
     where :math:`t=1,\ldots,128`, :math:`a` is an integer-valued uniform random
-    variable on the inverval :math:`[16, 32]`, :math:`b-a` is an integer-valued
-    uniform distribution on the inveral :math:`[32, 96]`, :math:`\eta` and
+    variable on the interval :math:`[16, 32]`, :math:`b-a` is an integer-valued
+    uniform distribution on the interval :math:`[32, 96]`, :math:`\eta` and
     :math:`\epsilon(t)` are standard normal variables,
     :math:`{1}_{[a, b]}` is the characteristic function on the interval
     :math:`[a, b]`. :math:`c`, :math:`b`, and :math:`f` stand for "cylinder",

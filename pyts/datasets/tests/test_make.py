@@ -1,4 +1,4 @@
-"""Testing for datatset generation."""
+"""Testing for dataset generation."""
 
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause

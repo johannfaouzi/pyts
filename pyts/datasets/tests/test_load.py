@@ -1,4 +1,4 @@
-"""Testing for datatset loading."""
+"""Testing for dataset loading."""
 
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause

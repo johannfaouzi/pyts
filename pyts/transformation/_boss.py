@@ -25,7 +25,7 @@ class BOSS(BaseEstimator, UnivariateTransformerMixin):
     For each time series, subseries are extracted using a sliding window.
     Then the subseries are transformed into a word using the Symbolic
     Fourier Approximation (SFA) algorithm. For each time series, the words
-    are grouped together and a histogram counting the occurences of each
+    are grouped together and a histogram counting the occurrences of each
     word is created.
 
     Parameters
@@ -69,8 +69,8 @@ class BOSS(BaseEstimator, UnivariateTransformerMixin):
         If True, scale each subseries to unit variance.
 
     numerosity_reduction : bool (default = True)
-        If True, delete sample-wise all but one occurence of back to back
-        identical occurences of the same words.
+        If True, delete sample-wise all but one occurrence of back to back
+        identical occurrences of the same words.
 
     sparse : bool (default = True)
         Return a sparse matrix if True, else return an array.

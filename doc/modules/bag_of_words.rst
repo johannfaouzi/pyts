@@ -18,7 +18,7 @@ Bag of words
 
 :class:`BagOfWords` extracts subseries using a sliding window, then transforms
 each subseries into a word using the :ref:`approximation_paa` and
-:ref:`approximation_sax` algorithms. Therefore :class:`BagOfWords` trasnforms
+:ref:`approximation_sax` algorithms. Therefore :class:`BagOfWords` transforms
 each time series into a bag of words. The sliding window can be controlled
 with the ``window_size`` and ``window_step`` parameters. The length of
 each word can be set with the ``word_size`` parameter, while the ``n_bins``

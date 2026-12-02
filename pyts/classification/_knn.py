@@ -44,7 +44,7 @@ class KNeighborsClassifier(UnivariateClassifierMixin, BaseEstimator):
           containing the weights.
 
     algorithm : {'auto', 'ball_tree', 'kd_tree', 'brute'}, optional
-        Algorithm used to compute the nearest neighbors. Ignored ff ``metric``
+        Algorithm used to compute the nearest neighbors. Ignored if ``metric``
         is either 'dtw', 'dtw_sakoechiba', 'dtw_itakura', 'dtw_multiscale',
         'dtw_fast' or 'boss' ('brute' will be used).
 
@@ -57,6 +57,11 @@ class KNeighborsClassifier(UnivariateClassifierMixin, BaseEstimator):
         required to store the tree.  The optimal value depends on the
         nature of the problem.
 
+    p : integer, optional (default = 2)
+        Power parameter for the Minkowski metric. When p = 1, this is
+        equivalent to using manhattan_distance (l1), and euclidean_distance
+        (l2) for p = 2. For arbitrary p, minkowski_distance (l_p) is used.
+
     metric : string or DistanceMetric object (default = 'minkowski')
         The distance metric to use for the tree.  The default metric is
         minkowski, and with p=2 is equivalent to the standard Euclidean
@@ -65,11 +70,6 @@ class KNeighborsClassifier(UnivariateClassifierMixin, BaseEstimator):
         For Dynamic Time Warping, the available metrics are 'dtw',
         'dtw_sakoechiba', 'dtw_itakura', 'dtw_multiscale' and 'dtw_fast'.
         For BOSS metric, one can use 'boss'.
-
-    p : integer, optional (default = 2)
-        Power parameter for the Minkowski metric. When p = 1, this is
-        equivalent to using manhattan_distance (l1), and euclidean_distance
-        (l2) for p = 2. For arbitrary p, minkowski_distance (l_p) is used.
 
     metric_params : dict, optional (default = None)
         Additional keyword arguments for the metric function.
