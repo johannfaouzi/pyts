@@ -11,6 +11,7 @@ from numba import njit
 from scipy.sparse import csr_matrix
 from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.preprocessing import StandardScaler
 from sklearn.utils.validation import (
     check_array,
     check_is_fitted,
@@ -723,7 +724,11 @@ class TSBF(UnivariateClassifierMixin, BaseEstimator):
         )
 
         # Fit the random forest and get out-of-bag probabilities
-        X_features = feature_extractor.fit_transform(X)
+        # Each feature is standardized: an increasing affine transformation
+        # does not change the trees, but the trees convert their input to
+        # float32 and treat features with a range below 1e-7 as constant.
+        scaler = StandardScaler()
+        X_features = scaler.fit_transform(feature_extractor.fit_transform(X))
         n_subsequences = feature_extractor.interval_indices_.shape[0]
         y_features = np.repeat(y, n_subsequences)
         rfc.fit(X_features, y_features)
@@ -763,6 +768,7 @@ class TSBF(UnivariateClassifierMixin, BaseEstimator):
         self.oob_score_ = getattr(clf, 'oob_score_', None)
 
         self._feature_extractor = feature_extractor
+        self._scaler = scaler
         self._rfc = rfc
         self._clf = clf
 
@@ -838,7 +844,7 @@ class TSBF(UnivariateClassifierMixin, BaseEstimator):
         n_classes = len(self.classes_)
 
         # Predict probabilities using the inner random forest
-        X_features = self._feature_extractor.transform(X)
+        X_features = self._scaler.transform(self._feature_extractor.transform(X))
         X_proba = self._rfc.predict_proba(X_features).reshape(
             n_samples, n_subsequences, n_classes
         )
