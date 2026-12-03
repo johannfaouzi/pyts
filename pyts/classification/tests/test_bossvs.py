@@ -7,7 +7,7 @@ import re
 
 import numpy as np
 import pytest
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from pyts.approximation import SymbolicFourierApproximation
@@ -94,8 +94,9 @@ def test_parameter_check(params, error, err_msg):
         clf.fit(X, y)
 
 
+@pytest.mark.filterwarnings("ignore:The parameters 'use_idf':FutureWarning")
 def test_actual_results_no_numerosity_reduction():
-    """Test that the actual results are the expected ones."""
+    """Test the deprecated weights of scikit-learn's TfidfVectorizer."""
     bossvs = BOSSVS(
         word_size=4,
         n_bins=3,
@@ -159,8 +160,9 @@ def test_actual_results_no_numerosity_reduction():
     np.testing.assert_allclose(y_pred_actual, y_pred_desired, atol=1e-5, rtol=0)
 
 
+@pytest.mark.filterwarnings("ignore:The parameters 'use_idf':FutureWarning")
 def test_actual_results_numerosity_reduction():
-    """Test that the actual results are the expected ones."""
+    """Test the deprecated weights of scikit-learn's TfidfVectorizer."""
     bossvs = BOSSVS(
         word_size=4,
         n_bins=3,
@@ -221,6 +223,94 @@ def test_actual_results_numerosity_reduction():
         decision_function_actual, decision_function_desired, atol=1e-5, rtol=0
     )
     np.testing.assert_allclose(y_pred_actual, y_pred_desired, atol=1e-5, rtol=0)
+
+
+def _bags_of_words(X, sfa, numerosity_reduction):
+    X_sfa = sfa.transform(X.reshape(-1, 10))
+    X_word = np.asarray([''.join(word) for word in X_sfa]).reshape(X.shape[0], -1)
+    if numerosity_reduction:
+        not_equal = np.c_[X_word[:, 1:] != X_word[:, :-1], np.full(X.shape[0], True)]
+        return np.asarray([' '.join(X_word[i, not_equal[i]]) for i in range(len(X))])
+    return np.asarray([' '.join(words) for words in X_word])
+
+
+def _log_frequencies(frequencies):
+    frequencies = np.asarray(frequencies, dtype=np.float64)
+    return np.where(frequencies > 0, 1 + np.log10(np.maximum(frequencies, 1)), 0)
+
+
+@pytest.mark.parametrize('numerosity_reduction', [False, True])
+def test_paper_weights(numerosity_reduction):
+    """The weights and the cosine similarity are the ones of the paper."""
+    bossvs = BOSSVS(
+        word_size=3,
+        n_bins=3,
+        window_size=10,
+        window_step=5,
+        strategy='quantile',
+        numerosity_reduction=numerosity_reduction,
+    ).fit(X, y)
+
+    sfa = SymbolicFourierApproximation(n_coefs=3, n_bins=3, strategy='quantile')
+    X_windowed = np.lib.stride_tricks.sliding_window_view(X, 10, axis=1)[:, ::5]
+    sfa.fit(X_windowed.reshape(-1, 10), np.repeat(y, 3))
+    X_bow = _bags_of_words(X_windowed, sfa, numerosity_reduction)
+    X_class = [' '.join(X_bow[y == i]) for i in range(2)]
+    vectorizer = CountVectorizer(lowercase=False, token_pattern=r'\S+')
+    frequencies = vectorizer.fit_transform(X_class).toarray()
+
+    # tf(t, C) = 1 + log10(f), idf(t, C) = log10(1 + N / n_t)
+    idf_desired = np.log10(1 + 2 / np.count_nonzero(frequencies, axis=0))
+    tfidf_desired = _log_frequencies(frequencies) * idf_desired
+    assert bossvs.vocabulary_ == dict(enumerate(vectorizer.get_feature_names_out()))
+    np.testing.assert_allclose(bossvs.idf_, idf_desired)
+    np.testing.assert_allclose(bossvs.tfidf_, tfidf_desired)
+
+    # New series, with words absent from the training set
+    X_new = np.random.RandomState(0).randn(5, 20)
+    X_new_windowed = np.lib.stride_tricks.sliding_window_view(X_new, 10, axis=1)
+    X_new_bow = _bags_of_words(X_new_windowed[:, ::5], sfa, numerosity_reduction)
+    assert set(' '.join(X_new_bow).split()) - set(bossvs.vocabulary_.values())
+    tf_new = _log_frequencies(vectorizer.transform(X_new_bow).toarray())
+    # The norm of a series includes all its words
+    norms_new = [
+        np.linalg.norm(_log_frequencies(np.unique(bow.split(), return_counts=True)[1]))
+        for bow in X_new_bow
+    ]
+    decision_function_desired = (tf_new @ tfidf_desired.T) / np.outer(
+        norms_new, np.linalg.norm(tfidf_desired, axis=1)
+    )
+    np.testing.assert_allclose(
+        bossvs.decision_function(X_new), decision_function_desired
+    )
+    np.testing.assert_array_equal(
+        bossvs.predict(X_new), decision_function_desired.argmax(axis=1)
+    )
+
+
+@pytest.mark.parametrize(
+    'params, set_params',
+    [
+        ({'use_idf': False}, 'use_idf'),
+        ({'smooth_idf': True}, 'smooth_idf'),
+        ({'sublinear_tf': False}, 'sublinear_tf'),
+    ],
+)
+def test_deprecated_tfidf_parameters(params, set_params):
+    """Setting the parameters of TfidfVectorizer is deprecated."""
+    clf = BOSSVS(word_size=2, window_size=10, **params)
+    msg = (
+        "The parameters 'use_idf', 'smooth_idf' and 'sublinear_tf' are "
+        "deprecated in version 0.15 and will be removed in version 0.16. "
+        f"Setting them ({set_params} here)"
+    )
+    with pytest.warns(FutureWarning, match=re.escape(msg)):
+        clf.fit(X, y)
+    tfidf_params = {'use_idf': True, 'smooth_idf': False, 'sublinear_tf': True}
+    tfidf_params.update(params)
+    for name, value in tfidf_params.items():
+        assert getattr(clf._sklearn_tfidf, name) == value
+    assert clf.predict(X).shape == (8,)
 
 
 def test_predict_series_of_another_length():

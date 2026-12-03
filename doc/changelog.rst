@@ -71,6 +71,23 @@ Version 0.15.0
   :class:`pyts.preprocessing.KBinsDiscretizer` and the estimators that
   use it (by Mohamed Tamer).
 
+- Use the tf-idf weights of the original papers in
+  :class:`pyts.classification.SAXVSM` and :class:`pyts.classification.BOSSVS`
+  instead of the ones of scikit-learn's ``TfidfVectorizer``, which changes
+  their predictions:
+
+  + :class:`pyts.classification.SAXVSM`: :math:`\log(1 + f) \log(N / n_t)`,
+    where :math:`f` is the frequency of the word in the class, :math:`N` the
+    number of classes and :math:`n_t` the number of classes with the word.
+    The words present in every class are discarded.
+  + :class:`pyts.classification.BOSSVS`:
+    :math:`(1 + \log_{10} f) \log_{10}(1 + N / n_t)`, and the time series
+    are represented by the term frequencies :math:`1 + \log_{10} f`.
+
+  The parameters ``use_idf``, ``smooth_idf`` and ``sublinear_tf`` are
+  deprecated and will be removed in 0.16: setting one of them keeps the
+  former weights.
+
 Version 0.14.2
 --------------
 

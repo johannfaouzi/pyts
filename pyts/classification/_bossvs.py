@@ -3,12 +3,13 @@
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause
 
-from typing import Any, Self, cast
+from typing import Any, Literal, Self, cast
 
 import numpy as np
 import numpy.typing as npt
+from scipy.sparse import csr_matrix
 from sklearn.base import BaseEstimator
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.multiclass import check_classification_targets
@@ -16,6 +17,11 @@ from sklearn.utils.validation import check_array, check_is_fitted, check_X_y
 
 from pyts._base import UnivariateClassifierMixin
 from pyts.approximation import SymbolicFourierApproximation
+from pyts.classification._vector_space import (
+    _class_term_frequencies,
+    _cosine_similarity,
+    _deprecated_tfidf_params,
+)
 from pyts.utils._utils import (
     _ceil_size,
     _check_bools,
@@ -24,8 +30,16 @@ from pyts.utils._utils import (
 )
 
 
+def _log_frequencies(frequencies: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    """Logarithmic term frequencies, 1 + log10(f) if f > 0 and 0 otherwise."""
+    positive = frequencies > 0
+    log_frequencies = np.zeros_like(frequencies)
+    log_frequencies[positive] = 1 + np.log10(frequencies[positive])
+    return log_frequencies
+
+
 class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
-    """Bag-of-SFA Symbols in Vector Space.
+    r"""Bag-of-SFA Symbols in Vector Space.
 
     Each time series is transformed into an histogram using the
     Bag-of-SFA Symbols (BOSS) algorithm. Then, for each class, the histograms
@@ -83,31 +97,69 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
         If True, delete sample-wise all but one occurrence of back to back
         identical occurrences of the same words.
 
-    use_idf : bool (default = True)
+    use_idf : bool
         Enable inverse-document-frequency reweighting.
 
-    smooth_idf : bool (default = False)
+        .. deprecated:: 0.15
+            ``use_idf``, ``smooth_idf`` and ``sublinear_tf`` are deprecated
+            and will be removed in 0.16. Setting one of them keeps the tf-idf
+            weights of scikit-learn's ``TfidfVectorizer`` used up to 0.14
+            (with ``use_idf=True``, ``smooth_idf=False`` and
+            ``sublinear_tf=True`` by default) instead of the weights of the
+            original paper (see Notes).
+
+    smooth_idf : bool
         Smooth idf weights by adding one to document frequencies, as if an
         extra document was seen containing every term in the collection
         exactly once. Prevents zero divisions.
 
-    sublinear_tf : bool (default = True)
+        .. deprecated:: 0.15
+            See ``use_idf``.
+
+    sublinear_tf : bool
         Apply sublinear tf scaling, i.e. replace tf with 1 + log(tf).
+
+        .. deprecated:: 0.15
+            See ``use_idf``.
 
     Attributes
     ----------
     classes_ : array, shape = (n_classes,)
         An array of class labels known to the classifier.
 
-    idf_ : array, shape = (n_features,) , or None
-        The learned idf vector (global term weights) when ``use_idf=True``,
-        None otherwise.
+    idf_ : array, shape = (n_words,) , or None
+        The inverse document frequency of each word. None if ``use_idf=False``
+        (deprecated).
 
     tfidf_ : array, shape = (n_classes, n_words)
         Term-document matrix.
 
     vocabulary_ : dict
         A mapping of feature indices to terms.
+
+    Notes
+    -----
+    The weight of a word :math:`t` for a class :math:`c` is [1]_
+
+    .. math::
+
+        w_{t,c} = \left(1 + \log_{10}(f_{t,c})\right)
+        \log_{10}\left(1 + \frac{N}{n_t}\right)
+
+    if :math:`f_{t,c} > 0`, and zero otherwise, where :math:`f_{t,c}` is the
+    number of occurrences of :math:`t` in the bags of words of the time
+    series of :math:`c`, :math:`N` is the number of classes and :math:`n_t`
+    is the number of classes whose time series contain :math:`t`. A time
+    series is represented by the term frequencies
+    :math:`1 + \log_{10}(f_t)` of its words, and the norm of this vector
+    includes the words absent from the training set.
+
+    The base of the logarithm is not given in [1]_: base 10 is used, as in
+    the author's implementation. That implementation differs from [1]_ in
+    three ways: it divides the term frequency by the inverse document
+    frequency, it sets the weight of the words present in every class to
+    zero, and it represents a time series by the numbers of occurrences of
+    its words.
 
     References
     ----------
@@ -123,7 +175,7 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
     >>> clf.fit(X_train, y_train)
     BOSSVS(...)
     >>> clf.score(X_test, y_test)
-    0.98
+    0.96
 
     """
 
@@ -140,9 +192,9 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
         strategy: str = 'quantile',
         alphabet: str | npt.ArrayLike | None = None,
         numerosity_reduction: bool = True,
-        use_idf: bool = True,
-        smooth_idf: bool = False,
-        sublinear_tf: bool = True,
+        use_idf: bool | Literal['deprecated'] = 'deprecated',
+        smooth_idf: bool | Literal['deprecated'] = 'deprecated',
+        sublinear_tf: bool | Literal['deprecated'] = 'deprecated',
     ) -> None:
         self.word_size = word_size
         self.n_bins = n_bins
@@ -222,13 +274,36 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
         else:
             X_bow = np.asarray([' '.join(X_word[i]) for i in range(n_samples)])
 
-        X_class = np.array([' '.join(X_bow[y_ind == i]) for i in range(n_classes)])
+        self._window_size = window_size
+        self._window_step = window_step
+        self._sfa = sfa
 
+        tfidf_params = _deprecated_tfidf_params(self)
+        if tfidf_params is not None:
+            return self._fit_sklearn_tfidf(X_bow, y_ind, n_classes, tfidf_params)
+        self._sklearn_tfidf = None
+
+        frequencies, vectorizer = _class_term_frequencies(X_bow, y_ind, n_classes)
+        self.idf_ = np.log10(1 + n_classes / np.count_nonzero(frequencies, axis=0))
+        self.tfidf_ = _log_frequencies(frequencies) * self.idf_
+        self.vocabulary_ = dict(enumerate(vectorizer.get_feature_names_out()))
+        self._vectorizer = vectorizer
+        return self
+
+    def _fit_sklearn_tfidf(
+        self,
+        X_bow: npt.NDArray[Any],
+        y_ind: npt.NDArray[np.intp],
+        n_classes: int,
+        tfidf_params: dict[str, bool],
+    ) -> Self:
+        # Deprecated tf-idf weights of scikit-learn's TfidfVectorizer.
+        X_class = np.array([' '.join(X_bow[y_ind == i]) for i in range(n_classes)])
         tfidf = TfidfVectorizer(
             norm=None,
-            use_idf=self.use_idf,
-            smooth_idf=self.smooth_idf,
-            sublinear_tf=self.sublinear_tf,
+            use_idf=tfidf_params['use_idf'],
+            smooth_idf=tfidf_params['smooth_idf'],
+            sublinear_tf=tfidf_params['sublinear_tf'],
             **_word_vectorizer_params(),
         )
         # sklearn has no py.typed stubs, so TfidfVectorizer.fit_transform's
@@ -237,15 +312,11 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
         # concrete sparse matrix (what is actually returned) has it.
         self.tfidf_ = tfidf.fit_transform(X_class).toarray()  # pyrefly: ignore[missing-attribute]
         self.vocabulary_ = {value: key for key, value in tfidf.vocabulary_.items()}
-        if self.use_idf:
+        if tfidf_params['use_idf']:
             self.idf_ = tfidf.idf_
         else:
             self.idf_ = None
-
-        self._window_size = window_size
-        self._window_step = window_step
-        self._tfidf = tfidf
-        self._sfa = sfa
+        self._sklearn_tfidf = tfidf
         return self
 
     def decision_function(self, X: npt.ArrayLike) -> npt.NDArray[np.float64]:
@@ -262,7 +333,7 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
             Cosine similarity between the document-term matrix and X.
 
         """
-        check_is_fitted(self, ['vocabulary_', 'tfidf_', 'idf_', '_tfidf'])
+        check_is_fitted(self, ['vocabulary_', 'tfidf_', 'idf_'])
         X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
         n_samples, n_timestamps = X.shape
         if n_timestamps < self._window_size:
@@ -290,16 +361,30 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
         else:
             X_bow = np.asarray([' '.join(X_word[i]) for i in range(n_samples)])
 
-        # Kept sparse rather than densified with ``.toarray()``: X_tf is
-        # (n_samples, n_words), and n_words can be large while each
-        # document only uses a handful of distinct words, so densifying
-        # the whole test-set matrix just to feed it to ``cosine_similarity``
-        # (which accepts sparse input directly) wastes memory proportional
-        # to n_samples * n_words for no benefit.
-        X_tf = self._tfidf.transform(X_bow)  # pyrefly: ignore[missing-attribute]
-        if self.idf_ is not None:
-            X_tf = X_tf.multiply(1 / self.idf_).tocsr()  # pyrefly: ignore[missing-attribute]
-        return cosine_similarity(X_tf, self.tfidf_)
+        if self._sklearn_tfidf is not None:
+            # Kept sparse rather than densified with ``.toarray()``: X_tf is
+            # (n_samples, n_words), and n_words can be large while each
+            # document only uses a handful of distinct words, so densifying
+            # the whole test-set matrix just to feed it to
+            # ``cosine_similarity`` (which accepts sparse input directly)
+            # wastes memory proportional to n_samples * n_words.
+            X_tf = self._sklearn_tfidf.transform(X_bow)  # pyrefly: ignore[missing-attribute]
+            if self.idf_ is not None:
+                X_tf = X_tf.multiply(1 / self.idf_).tocsr()  # pyrefly: ignore[missing-attribute]
+            return cosine_similarity(X_tf, self.tfidf_)
+
+        # Term frequencies of the words of the vocabulary, kept sparse.
+        X_tf = csr_matrix(self._vectorizer.transform(X_bow), dtype=np.float64)
+        X_tf.data = _log_frequencies(X_tf.data)
+        # The norm of each vector includes the words absent from the
+        # vocabulary, as in the cosine similarity of the paper.
+        X_all = csr_matrix(
+            CountVectorizer(**_word_vectorizer_params()).fit_transform(X_bow),
+            dtype=np.float64,
+        )
+        X_all.data = _log_frequencies(X_all.data) ** 2
+        X_norms = np.sqrt(np.asarray(X_all.sum(axis=1)).ravel())
+        return _cosine_similarity(X_tf, self.tfidf_, X_norms)
 
     def predict(self, X: npt.ArrayLike) -> npt.NDArray[Any]:
         """Predict the class labels for the provided data.

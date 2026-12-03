@@ -52,9 +52,11 @@ words is not taken into account). For each class, all the bags of words from
 all the time series belonging to this class are combined into a single bag of
 words, leading to a bag of words for each class.
 Finally, a term-frequency inverse-term-frequency (tf-idf) vector is computed
-for each class. Predictions are made using the cosine similarity between
-the time series and the tf-idf vectors for each class. The predicted class
-is the class yielding the highest cosine similarity.
+for each class, with the weights of the original paper: the words present in
+every class get a zero weight. Predictions are made using the cosine
+similarity between the frequencies of the words of the time series and the
+tf-idf vectors for each class. The predicted class is the class yielding the
+highest cosine similarity.
 
 .. figure:: ../auto_examples/classification/images/sphx_glr_plot_saxvsm_001.png
    :target: ../auto_examples/classification/plot_saxvsm.html
@@ -66,11 +68,11 @@ is the class yielding the highest cosine similarity.
     >>> from pyts.classification import SAXVSM
     >>> from pyts.datasets import load_gunpoint
     >>> X_train, X_test, y_train, y_test = load_gunpoint(return_X_y=True)
-    >>> clf = SAXVSM(window_size=34, sublinear_tf=False, use_idf=False)
+    >>> clf = SAXVSM(window_size=34)
     >>> clf.fit(X_train, y_train)
     SAXVSM(...)
     >>> clf.score(X_test, y_test)
-    0.76
+    0.9866...
 
 .. topic:: References
 
@@ -87,7 +89,8 @@ BOSSVS stands for **B**\ ag of **S**\ ymbolic **F**\ ourier **S**\ ymbols in
 :class:`BOSSVS` is another bag-of-words approach for time series classification.
 :class:`BOSSVS` is relatively similar to SAX-VSM: it builds a term-frequency
 inverse-term-frequency vector for each class, but the symbols used to create
-the words are generated with the :ref:`approximation_sfa` algorithm.
+the words are generated with the :ref:`approximation_sfa` algorithm, and the
+term frequencies (of the classes and of the time series) are logarithmic.
 
 .. figure:: ../auto_examples/classification/images/sphx_glr_plot_bossvs_001.png
    :target: ../auto_examples/classification/plot_bossvs.html
@@ -103,7 +106,7 @@ the words are generated with the :ref:`approximation_sfa` algorithm.
     >>> clf.fit(X_train, y_train)
     BOSSVS(...)
     >>> clf.score(X_test, y_test)
-    0.98
+    0.96
 
 .. topic:: References
 
