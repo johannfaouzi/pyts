@@ -41,7 +41,8 @@ class DiscreteFourierTransform(BaseEstimator, UnivariateTransformerMixin):
         ANOVA test. If False, the first Fourier coefficients are selected.
 
     norm_mean : bool (default = False)
-        If True, center each time series before scaling.
+        If True, center each time series before scaling. The first Fourier
+        coefficient (the sum of the time series) is then equal to zero.
 
     norm_std : bool (default = False)
         If True, scale each time series to unit variance.
@@ -115,6 +116,8 @@ class DiscreteFourierTransform(BaseEstimator, UnivariateTransformerMixin):
             ss = StandardScaler(self.norm_mean, self.norm_std)
             X = ss.fit_transform(X)
             X_fft = np.fft.rfft(X)
+            if self.norm_mean:
+                X_fft[:, 0] = 0
             X_fft = np.vstack([np.real(X_fft), np.imag(X_fft)])
             if n_timestamps % 2 == 0:
                 X_fft = X_fft.reshape(n_samples, n_timestamps + 2, order='F')
@@ -161,6 +164,10 @@ class DiscreteFourierTransform(BaseEstimator, UnivariateTransformerMixin):
         ss = StandardScaler(self.norm_mean, self.norm_std)
         X = ss.fit_transform(X)
         X_fft = np.fft.rfft(X)
+        if self.norm_mean:
+            # The sum of a centered series is zero, up to rounding errors
+            # that would be binned or selected as if they were information.
+            X_fft[:, 0] = 0
         X_fft = np.vstack([np.real(X_fft), np.imag(X_fft)])
         if n_timestamps % 2 == 0:
             X_fft = X_fft.reshape(n_samples, n_timestamps + 2, order='F')
@@ -209,6 +216,10 @@ class DiscreteFourierTransform(BaseEstimator, UnivariateTransformerMixin):
         scaler = StandardScaler(self.norm_mean, self.norm_std)
         X = scaler.fit_transform(X)
         X_fft = np.fft.rfft(X)
+        if self.norm_mean:
+            # The sum of a centered series is zero, up to rounding errors
+            # that would be binned or selected as if they were information.
+            X_fft[:, 0] = 0
         X_fft = np.vstack([np.real(X_fft), np.imag(X_fft)])
         if n_timestamps % 2 == 0:
             X_fft = X_fft.reshape(n_samples, n_timestamps + 2, order='F')
@@ -233,32 +244,32 @@ class DiscreteFourierTransform(BaseEstimator, UnivariateTransformerMixin):
         n_coefs: int,
         n_timestamps: int,
     ) -> npt.NDArray[np.int64]:
-        if n_coefs < X_fft.shape[1]:
-            # A coefficient is constant when its spread is at the level of the
-            # floating-point rounding errors of the FFT, relative to the
-            # magnitude of the coefficients. An absolute tolerance would treat
-            # every coefficient of small-scale data as constant.
-            tol = 100 * n_timestamps * np.finfo(np.float64).eps * np.abs(X_fft).max()
-            non_constant = np.flatnonzero(X_fft.std(axis=0) > tol)
-            if non_constant.size == 0:
-                raise ValueError(
-                    "All the Fourier coefficients are constant. "
-                    "Your input data is weirdly homogeneous."
-                )
-            elif non_constant.size < n_coefs:
-                warn(
-                    "The number of non constant Fourier coefficients "
-                    f"({non_constant.size}) is lower than the number of "
-                    f"coefficients to keep ({n_coefs}). The number of "
-                    "coefficients to keep is truncated to "
-                    f"{non_constant.size}"
-                    ".",
-                    stacklevel=2,
-                )
-                support = non_constant
-            else:
-                _, p = f_classif(X_fft[:, non_constant], y)
-                support = non_constant[np.argsort(p)[:n_coefs]]
+        # A coefficient is constant when its spread is at the level of the
+        # floating-point rounding errors of the FFT, relative to the
+        # magnitude of the coefficients. An absolute tolerance would treat
+        # every coefficient of small-scale data as constant. Constant
+        # coefficients are discarded even when all the coefficients are kept.
+        tol = 100 * n_timestamps * np.finfo(np.float64).eps * np.abs(X_fft).max()
+        non_constant = np.flatnonzero(X_fft.std(axis=0) > tol)
+        if non_constant.size == 0:
+            raise ValueError(
+                "All the Fourier coefficients are constant. "
+                "Your input data is weirdly homogeneous."
+            )
+        elif non_constant.size < n_coefs:
+            warn(
+                "The number of non constant Fourier coefficients "
+                f"({non_constant.size}) is lower than the number of "
+                f"coefficients to keep ({n_coefs}). The number of "
+                "coefficients to keep is truncated to "
+                f"{non_constant.size}"
+                ".",
+                stacklevel=2,
+            )
+            support = non_constant
+        elif n_coefs < X_fft.shape[1]:
+            _, p = f_classif(X_fft[:, non_constant], y)
+            support = non_constant[np.argsort(p)[:n_coefs]]
         else:
             support = np.arange(n_coefs)
         return support

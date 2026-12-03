@@ -3,6 +3,8 @@
 # Author: Johann Faouzi <johann.faouzi@gmail.com>
 # License: BSD-3-Clause
 
+import re
+
 import numpy as np
 import pytest
 from sklearn.feature_selection import f_classif
@@ -130,3 +132,30 @@ def test_norm_mean_with_anova_keeps_selection():
     dft = DiscreteFourierTransform(n_coefs=4, norm_mean=True, anova=True)
     dft.fit(X_rand, y_rand)
     np.testing.assert_array_equal(sfa.support_, dft.support_)
+
+
+def test_norm_mean_n_coefs_error():
+    """The error refers to ``norm_mean``, which makes the sum dropped."""
+    sfa = SymbolicFourierApproximation(n_coefs=n_timestamps, norm_mean=True)
+    msg = (
+        "If 'n_coefs' is an integer, it must be greater than or equal to 1 and "
+        "lower than or equal to (n_timestamps - 1) if 'norm_mean=True' and "
+        "'anova=False'."
+    )
+    with pytest.raises(ValueError, match=re.escape(msg)):
+        sfa.fit(X, y)
+
+
+def test_norm_mean_with_anova_and_all_coefficients():
+    """The first coefficient of centered series is not binned.
+
+    When all the coefficients are kept, the ANOVA selection is skipped, but
+    the constant first coefficient is still discarded.
+    """
+    rng = np.random.RandomState(0)
+    X_rand, y_rand = rng.randn(20, 16), np.repeat([0, 1], 10)
+    sfa = SymbolicFourierApproximation(n_coefs=16, norm_mean=True, anova=True)
+    with pytest.warns(UserWarning, match="truncated to 15"):
+        X_new = sfa.fit_transform(X_rand, y_rand)
+    np.testing.assert_array_equal(sfa.support_, np.arange(1, 16))
+    assert X_new.shape == (20, 15)

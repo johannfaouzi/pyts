@@ -104,6 +104,12 @@ y = rng.randint(n_classes, size=n_samples)
             "'word_size' must be lower than or equal to window_size if "
             "'drop_sum=False'.",
         ),
+        (
+            {'window_size': 4, 'norm_mean': True},
+            ValueError,
+            "'word_size' must be lower than or equal to (window_size - 1) if "
+            "'norm_mean=True' and 'anova=False'.",
+        ),
     ],
 )
 def test_parameter_check(params, error, err_msg):
