@@ -50,7 +50,8 @@ Version 0.14.2
 - Standardize the features of :class:`pyts.classification.TimeSeriesForest`
   and :class:`pyts.classification.TSBF` before building the forests, which
   gave chance-level predictions for time series with a very small scale
-  (scikit-learn's trees ignore features with a range below 1e-7).
+  (scikit-learn's trees ignore features with a range below 1e-7). The
+  predictions obtained with a fixed ``random_state`` can change slightly.
 
 - Fix :class:`pyts.classification.LearningShapelets`, whose training could
   loop forever when no step decreased the loss.
