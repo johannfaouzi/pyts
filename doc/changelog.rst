@@ -65,6 +65,10 @@ Version 0.14.2
   an integer, as in the original algorithm. The features obtained with a
   fixed ``random_state`` change (by Chen-Yang Su).
 
+- Fix :class:`pyts.preprocessing.KBinsDiscretizer` with ``strategy='quantile'``,
+  which merged distinct bin edges less than ``1e-8`` apart (e.g. for series
+  with very small values) and returned fewer bins (by yqia03).
+
 Version 0.14.1
 --------------
 
