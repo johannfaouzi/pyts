@@ -15,6 +15,7 @@ from pyts._base import MultivariateTransformerMixin
 from pyts.multivariate.utils import check_3d_array
 from pyts.multivariate.utils._utils import _check_n_features
 from pyts.transformation import WEASEL
+from pyts.utils._utils import _check_bools
 
 
 class WEASELMUSE(BaseEstimator, MultivariateTransformerMixin):
@@ -155,6 +156,13 @@ class WEASELMUSE(BaseEstimator, MultivariateTransformerMixin):
         self : object
 
         """
+        _check_bools(
+            anova=self.anova,
+            drop_sum=self.drop_sum,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+            sparse=self.sparse,
+        )
         X = check_3d_array(X).astype(np.float64, copy=False)
         _, n_features, _n_timestamps = X.shape
 
@@ -239,6 +247,13 @@ class WEASELMUSE(BaseEstimator, MultivariateTransformerMixin):
             Document-term matrix with relevant features only.
 
         """
+        _check_bools(
+            anova=self.anova,
+            drop_sum=self.drop_sum,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+            sparse=self.sparse,
+        )
         X = check_3d_array(X).astype(np.float64, copy=False)
         _n_samples, n_features, _n_timestamps = X.shape
 

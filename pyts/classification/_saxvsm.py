@@ -16,7 +16,7 @@ from sklearn.utils.validation import check_array, check_is_fitted, check_X_y
 
 from pyts._base import UnivariateClassifierMixin
 from pyts.bag_of_words import BagOfWords
-from pyts.utils._utils import _word_vectorizer_params
+from pyts.utils._utils import _check_bools, _word_vectorizer_params
 
 
 class SAXVSM(UnivariateClassifierMixin, BaseEstimator):
@@ -175,6 +175,12 @@ class SAXVSM(UnivariateClassifierMixin, BaseEstimator):
         self : object
 
         """
+        _check_bools(
+            numerosity_reduction=self.numerosity_reduction,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+            overlapping=self.overlapping,
+        )
         X, y = check_X_y(X, y)
         check_classification_targets(y)
         le = LabelEncoder()

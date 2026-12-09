@@ -15,7 +15,12 @@ from sklearn.utils.validation import check_array, check_is_fitted
 
 from pyts._base import UnivariateTransformerMixin
 from pyts.approximation import SymbolicFourierApproximation
-from pyts.utils._utils import _ceil_size, _windowed_view, _word_vectorizer_params
+from pyts.utils._utils import (
+    _ceil_size,
+    _check_bools,
+    _windowed_view,
+    _word_vectorizer_params,
+)
 
 
 class BOSS(BaseEstimator, UnivariateTransformerMixin):
@@ -150,6 +155,14 @@ class BOSS(BaseEstimator, UnivariateTransformerMixin):
         self : object
 
         """
+        _check_bools(
+            anova=self.anova,
+            drop_sum=self.drop_sum,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+            numerosity_reduction=self.numerosity_reduction,
+            sparse=self.sparse,
+        )
         X = cast(npt.NDArray[Any], check_array(X))
         n_samples, n_timestamps = X.shape
         if y is not None:
@@ -272,6 +285,14 @@ class BOSS(BaseEstimator, UnivariateTransformerMixin):
             Document-term matrix.
 
         """
+        _check_bools(
+            anova=self.anova,
+            drop_sum=self.drop_sum,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+            numerosity_reduction=self.numerosity_reduction,
+            sparse=self.sparse,
+        )
         X = cast(npt.NDArray[Any], check_array(X))
         n_samples, n_timestamps = X.shape
         if y is not None:
@@ -327,11 +348,6 @@ class BOSS(BaseEstimator, UnivariateTransformerMixin):
         return csr_matrix(X_boss)
 
     def _check_params(self, n_timestamps: int) -> tuple[int, int]:
-        if not isinstance(self.numerosity_reduction, (bool, np.bool_)):
-            raise TypeError(
-                "'numerosity_reduction' must be a bool "
-                f"(got {self.numerosity_reduction!r})."
-            )
         # Words are built by joining symbols into space-separated tokens, so
         # the integer symbols of ``alphabet='ordinal'`` cannot be supported:
         # once there are more than 10 bins, joined integers are ambiguous

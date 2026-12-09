@@ -13,7 +13,7 @@ from numba import njit, prange
 from numba import types as nb_types
 from sklearn.utils import check_array
 
-from pyts.utils._utils import _ceil_size
+from pyts.utils._utils import _ceil_size, _check_bools
 
 _Dist = Callable[[float, float], float]
 
@@ -1384,6 +1384,11 @@ def dtw(
     2.0
 
     """
+    _check_bools(
+        return_cost=return_cost,
+        return_accumulated=return_accumulated,
+        return_path=return_path,
+    )
     if options is None:
         options = dict()
     x, y, precomputed_cost, n_timestamps_1, n_timestamps_2 = _check_input_dtw(
@@ -1448,6 +1453,7 @@ def show_options(method: str | None = None, disp: bool = True) -> str | None:
     - :ref:`'fast' <metrics.dtw-fast>`
 
     """
+    _check_bools(disp=disp)
     import textwrap
 
     def get_options(string: str | None) -> str:

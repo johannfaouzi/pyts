@@ -14,6 +14,7 @@ from sklearn.utils.validation import check_array, check_is_fitted
 from pyts._base import UnivariateTransformerMixin
 from pyts.approximation._dft import DiscreteFourierTransform
 from pyts.approximation._mcb import MultipleCoefficientBinning
+from pyts.utils._utils import _check_bools
 
 
 class SymbolicFourierApproximation(BaseEstimator, UnivariateTransformerMixin):
@@ -127,6 +128,12 @@ class SymbolicFourierApproximation(BaseEstimator, UnivariateTransformerMixin):
             ``strategy='entropy'.``
 
         """
+        _check_bools(
+            drop_sum=self.drop_sum,
+            anova=self.anova,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+        )
         X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
         self._check_n_coefs(X.shape[1])
         dft = DiscreteFourierTransform(
@@ -186,6 +193,12 @@ class SymbolicFourierApproximation(BaseEstimator, UnivariateTransformerMixin):
             Transformed data.
 
         """
+        _check_bools(
+            drop_sum=self.drop_sum,
+            anova=self.anova,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+        )
         X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
         self._check_n_coefs(X.shape[1])
         dft = DiscreteFourierTransform(

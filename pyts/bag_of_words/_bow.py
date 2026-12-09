@@ -18,7 +18,7 @@ from pyts.approximation import (
 )
 from pyts.preprocessing import KBinsDiscretizer, StandardScaler
 from pyts.preprocessing._discretizer import _digitize
-from pyts.utils._utils import _ceil_size, _windowed_view
+from pyts.utils._utils import _ceil_size, _check_bools, _windowed_view
 
 
 class WordExtractor(BaseEstimator, UnivariateTransformerMixin):
@@ -100,6 +100,7 @@ class WordExtractor(BaseEstimator, UnivariateTransformerMixin):
             separated by a whitespace.
 
         """
+        _check_bools(numerosity_reduction=self.numerosity_reduction)
         X = cast(npt.NDArray[Any], check_array(X, dtype=None))
         # Words are built by concatenating the symbols, which is only
         # unambiguous for strings: integer codes such as those produced with
@@ -136,11 +137,6 @@ class WordExtractor(BaseEstimator, UnivariateTransformerMixin):
         return X_bow
 
     def _check_params(self, n_timestamps: int) -> tuple[int, int]:
-        if not isinstance(self.numerosity_reduction, (bool, np.bool_)):
-            raise TypeError(
-                "'numerosity_reduction' must be a bool "
-                f"(got {self.numerosity_reduction!r})."
-            )
         if not isinstance(self.window_size, (int, np.integer, float, np.floating)):
             raise TypeError("'window_size' must be an integer or a float.")
         if isinstance(self.window_size, (int, np.integer)):
@@ -326,6 +322,13 @@ class BagOfWords(BaseEstimator, TransformerMixin):
             Bags of words.
 
         """
+        _check_bools(
+            numerosity_reduction=self.numerosity_reduction,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+            overlapping=self.overlapping,
+            raise_warning=self.raise_warning,
+        )
         X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
         n_samples, n_timestamps = X.shape
         window_size, word_size, window_step, alphabet = self._check_params(n_timestamps)
@@ -449,11 +452,6 @@ class BagOfWords(BaseEstimator, TransformerMixin):
     def _check_params(
         self, n_timestamps: int
     ) -> tuple[int, int, int, npt.NDArray[Any]]:
-        if not isinstance(self.numerosity_reduction, (bool, np.bool_)):
-            raise TypeError(
-                "'numerosity_reduction' must be a bool "
-                f"(got {self.numerosity_reduction!r})."
-            )
         if not isinstance(self.window_size, (int, np.integer, float, np.floating)):
             raise TypeError("'window_size' must be an integer or a float.")
         if isinstance(self.window_size, (int, np.integer)):

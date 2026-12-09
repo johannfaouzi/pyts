@@ -16,7 +16,12 @@ from sklearn.utils.validation import check_array, check_is_fitted, check_X_y
 
 from pyts._base import UnivariateClassifierMixin
 from pyts.approximation import SymbolicFourierApproximation
-from pyts.utils._utils import _ceil_size, _windowed_view, _word_vectorizer_params
+from pyts.utils._utils import (
+    _ceil_size,
+    _check_bools,
+    _windowed_view,
+    _word_vectorizer_params,
+)
 
 
 class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
@@ -170,6 +175,13 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
         self : object
 
         """
+        _check_bools(
+            anova=self.anova,
+            drop_sum=self.drop_sum,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+            numerosity_reduction=self.numerosity_reduction,
+        )
         X, y = check_X_y(X, y)
         n_samples, n_timestamps = X.shape
         check_classification_targets(y)
@@ -306,11 +318,6 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
         return self.classes_[self.decision_function(X).argmax(axis=1)]
 
     def _check_params(self, n_timestamps: int) -> tuple[int, int]:
-        if not isinstance(self.numerosity_reduction, (bool, np.bool_)):
-            raise TypeError(
-                "'numerosity_reduction' must be a bool "
-                f"(got {self.numerosity_reduction!r})."
-            )
         # Words are built by joining symbols into space-separated tokens, so
         # the integer symbols of ``alphabet='ordinal'`` cannot be supported:
         # once there are more than 10 bins, joined integers are ambiguous

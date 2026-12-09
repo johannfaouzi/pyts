@@ -13,7 +13,7 @@ from sklearn.base import BaseEstimator
 from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _ceil_size
+from pyts.utils._utils import _ceil_size, _check_bools
 
 
 def _trajectories(
@@ -219,6 +219,7 @@ class RecurrencePlot(BaseEstimator, UnivariateTransformerMixin):
             `(n_samples, image_size * image_size)`.
 
         """
+        _check_bools(flatten=self.flatten)
         X = cast(npt.NDArray[Any], check_array(X))
         if X.dtype.kind == 'f' and np.can_cast(X.dtype, np.float64, casting='safe'):
             X = X.astype(np.float64, copy=False)

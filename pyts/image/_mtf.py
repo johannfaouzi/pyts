@@ -14,7 +14,7 @@ from sklearn.utils.validation import check_array
 from pyts._base import UnivariateTransformerMixin
 from pyts.preprocessing import KBinsDiscretizer
 from pyts.utils import segmentation
-from pyts.utils._utils import _ceil_size
+from pyts.utils._utils import _ceil_size, _check_bools
 
 
 @njit("float64[:,:,:](int64[:,:], int64, int64, int64)")
@@ -216,6 +216,7 @@ class MarkovTransitionField(BaseEstimator, UnivariateTransformerMixin):
             `(n_samples, image_size * image_size)`.
 
         """
+        _check_bools(overlapping=self.overlapping, flatten=self.flatten)
         X = cast(npt.NDArray[Any], check_array(X))
         n_samples, n_timestamps = X.shape
         image_size = self._check_params(n_timestamps)

@@ -15,6 +15,7 @@ from sklearn.preprocessing import (
 from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
+from pyts.utils._utils import _check_bools
 
 
 class PowerTransformer(BaseEstimator, UnivariateTransformerMixin):
@@ -114,6 +115,7 @@ class PowerTransformer(BaseEstimator, UnivariateTransformerMixin):
             Transformed data.
 
         """
+        _check_bools(standardize=self.standardize)
         X = cast(
             npt.NDArray[np.float64],
             check_array(

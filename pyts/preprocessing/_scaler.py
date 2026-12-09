@@ -15,6 +15,7 @@ from sklearn.preprocessing import StandardScaler as SklearnStandardScaler
 from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
+from pyts.utils._utils import _check_bools
 
 
 class StandardScaler(BaseEstimator, UnivariateTransformerMixin):
@@ -78,6 +79,7 @@ class StandardScaler(BaseEstimator, UnivariateTransformerMixin):
             Scaled data.
 
         """
+        _check_bools(with_mean=self.with_mean, with_std=self.with_std)
         X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
         scaler = SklearnStandardScaler(with_mean=self.with_mean, with_std=self.with_std)
         X_new = scaler.fit_transform(X.T).T
@@ -296,6 +298,7 @@ class RobustScaler(BaseEstimator, TransformerMixin):
             Scaled data.
 
         """
+        _check_bools(with_centering=self.with_centering, with_scaling=self.with_scaling)
         X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
         scaler = SklearnRobustScaler(
             with_centering=self.with_centering,

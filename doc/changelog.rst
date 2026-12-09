@@ -4,6 +4,18 @@
 Change Log
 ==========
 
+Version 0.15.0
+--------------
+
+- Raise a ``TypeError`` when a boolean parameter is not a boolean (``bool``
+  or ``numpy.bool_``), as scikit-learn does: any value was used as a
+  boolean, so that the string ``'False'`` meant ``True``. Integers such as
+  ``0`` and ``1`` are not accepted anymore. This was first done for
+  ``numerosity_reduction`` (by Mohamed Tamer).
+
+- Raise a clear error in :func:`pyts.datasets.make_cylinder_bell_funnel` for
+  negative ``weights`` (by Mohamed Tamer).
+
 Version 0.14.2
 --------------
 

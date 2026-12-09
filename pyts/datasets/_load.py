@@ -12,6 +12,7 @@ from sklearn.utils import Bunch
 
 from pyts.datasets._ucr import _load_ucr_dataset
 from pyts.datasets._uea import _load_uea_dataset
+from pyts.utils._utils import _check_bools
 
 #: Either the ``Bunch`` object itself, or its four constituent arrays when
 #: ``return_X_y=True``.
@@ -63,6 +64,7 @@ def _load_dataset(name: str, archive: str, return_X_y: bool) -> _LoadReturn:
     (data_train, data_test, target_train, target_test) : tuple if ``return_X_y`` is True
 
     """
+    _check_bools(return_X_y=return_X_y)
     module_path = os.path.dirname(__file__)
     folder = os.path.join(module_path, 'cached_datasets', archive, '')
     if archive == 'UCR':

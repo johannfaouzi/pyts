@@ -21,7 +21,7 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _ceil_sizes, _windowed_view
+from pyts.utils._utils import _ceil_sizes, _check_bools, _windowed_view
 
 # ``_extract_all_shapelets`` groups shapelets by window length: 'shapelets'
 # is a list of 2D arrays (one per window size), 'lengths' a list of plain
@@ -466,6 +466,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
         self : object
 
         """
+        _check_bools(remove_similar=self.remove_similar, sort=self.sort)
         X, y = check_X_y(X, y, dtype=np.float64)
         (n_shapelets, window_sizes, window_steps, n_jobs, rng) = self._check_params(
             X, y
@@ -541,6 +542,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
             Distances between the selected shapelets and the samples.
 
         """
+        _check_bools(remove_similar=self.remove_similar, sort=self.sort)
         X, y = check_X_y(X, y, dtype=np.float64)
         (n_shapelets, window_sizes, window_steps, n_jobs, rng) = self._check_params(
             X, y

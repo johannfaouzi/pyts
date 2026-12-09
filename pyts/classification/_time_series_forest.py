@@ -21,7 +21,7 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateClassifierMixin, UnivariateTransformerMixin
-from pyts.utils._utils import _ceil_size
+from pyts.utils._utils import _ceil_size, _check_bools
 
 
 @njit(
@@ -532,6 +532,7 @@ class TimeSeriesForest(UnivariateClassifierMixin, BaseEstimator):
 
         """
         # Create and fit the pipeline
+        _check_bools(bootstrap=self.bootstrap, oob_score=self.oob_score)
         feature_extractor = WindowFeatureExtractor(
             n_windows=self.n_windows,
             min_window_size=self.min_window_size,
