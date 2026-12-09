@@ -10,6 +10,8 @@ import numpy.typing as npt
 from sklearn.utils import check_array, check_random_state
 from sklearn.utils import shuffle as utils_shuffle
 
+from pyts.utils._utils import _check_bools
+
 
 def make_cylinder_bell_funnel(
     n_samples: int = 30,
@@ -39,9 +41,10 @@ def make_cylinder_bell_funnel(
         The number of time series.
 
     weights : list of floats or None (default=None)
-        The proportions of samples assigned to each class. If None, then
-        classes are balanced. Note that if ``len(weights) == 2``,
-        then the last class weight is automatically inferred.
+        The proportions of samples assigned to each class, which must be
+        non-negative. If None, then classes are balanced. Note that if
+        ``len(weights) == 2``, then the last class weight is automatically
+        inferred.
         More than ``n_samples`` samples may be returned if the sum of
         ``weights`` exceeds 1. If it is lower than 1, the remaining samples
         are assigned to each class in turn.
@@ -113,6 +116,7 @@ def make_cylinder_bell_funnel(
     [10 10 10]
 
     """
+    _check_bools(shuffle=shuffle, return_params=return_params)
     if not isinstance(n_samples, (int, np.integer)):
         raise TypeError("'n_samples' must be an integer.")
     if not n_samples > 0:
@@ -129,8 +133,7 @@ def make_cylinder_bell_funnel(
             )
         if np.any(weights < 0):
             raise ValueError(
-                "'weights' must contain non-negative values "
-                f"(got {weights.tolist()})."
+                f"'weights' must contain non-negative values (got {weights.tolist()})."
             )
         if len(weights) == 2:
             if sum(weights) > 1:

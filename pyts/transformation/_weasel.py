@@ -16,7 +16,12 @@ from sklearn.utils.validation import check_array, check_is_fitted, check_X_y
 
 from pyts._base import UnivariateTransformerMixin
 from pyts.approximation import SymbolicFourierApproximation
-from pyts.utils._utils import _ceil_sizes, _windowed_view, _word_vectorizer_params
+from pyts.utils._utils import (
+    _ceil_sizes,
+    _check_bools,
+    _windowed_view,
+    _word_vectorizer_params,
+)
 
 
 class WEASEL(BaseEstimator, UnivariateTransformerMixin):
@@ -149,6 +154,13 @@ class WEASEL(BaseEstimator, UnivariateTransformerMixin):
         self : object
 
         """
+        _check_bools(
+            anova=self.anova,
+            drop_sum=self.drop_sum,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+            sparse=self.sparse,
+        )
         X, y = check_X_y(X, y, dtype=np.float64)
         check_classification_targets(y)
         n_samples, n_timestamps = X.shape
@@ -292,6 +304,13 @@ class WEASEL(BaseEstimator, UnivariateTransformerMixin):
             Document-term matrix.
 
         """
+        _check_bools(
+            anova=self.anova,
+            drop_sum=self.drop_sum,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+            sparse=self.sparse,
+        )
         X, y = check_X_y(X, y, dtype=np.float64)
         check_classification_targets(y)
         n_samples, n_timestamps = X.shape

@@ -19,6 +19,7 @@ from sklearn.utils import Bunch
 
 from pyts.datasets._cache import _default_data_home
 from pyts.datasets._ts_format import pad_to_common_length, parse_ts_file
+from pyts.utils._utils import _check_bools
 
 #: Per-dataset metadata, as stored in ``info/uea.pickle``.
 _DatasetInfo = dict[str, Any]
@@ -205,6 +206,7 @@ def fetch_uea_dataset(
            Repository", timeseriesclassification.com.
 
     """
+    _check_bools(use_cache=use_cache, return_X_y=return_X_y)
     if dataset not in uea_dataset_list():
         raise ValueError(
             f"{dataset} is not a valid name. The list of available names "

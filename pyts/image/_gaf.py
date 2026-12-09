@@ -14,7 +14,7 @@ from sklearn.utils.validation import check_array
 from pyts._base import UnivariateTransformerMixin
 from pyts.approximation import PiecewiseAggregateApproximation
 from pyts.preprocessing import MinMaxScaler
-from pyts.utils._utils import _ceil_size
+from pyts.utils._utils import _ceil_size, _check_bools
 
 _GASF_GADF_SIGNATURES = [
     "float64[:,:,:](float64[:,:], float64[:,:], int64, int64)",
@@ -150,6 +150,7 @@ class GramianAngularField(BaseEstimator, UnivariateTransformerMixin):
             `(n_samples, image_size * image_size)`.
 
         """
+        _check_bools(overlapping=self.overlapping, flatten=self.flatten)
         X = cast(npt.NDArray[Any], check_array(X, dtype=(np.float64, np.int64)))
         n_samples, n_timestamps = X.shape
         image_size = self._check_params(n_timestamps)

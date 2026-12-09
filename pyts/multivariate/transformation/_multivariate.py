@@ -14,6 +14,7 @@ from sklearn.utils.validation import check_is_fitted
 from pyts._base import MultivariateTransformerMixin, _SupportsFitTransform
 from pyts.multivariate.utils import check_3d_array
 from pyts.multivariate.utils._utils import _check_n_features
+from pyts.utils._utils import _check_bools
 
 
 class MultivariateTransformer(BaseEstimator, MultivariateTransformerMixin):
@@ -83,6 +84,7 @@ class MultivariateTransformer(BaseEstimator, MultivariateTransformerMixin):
         self : object
 
         """
+        _check_bools(flatten=self.flatten)
         X = check_3d_array(X)
         _, n_features, _ = X.shape
         self._check_params(n_features)

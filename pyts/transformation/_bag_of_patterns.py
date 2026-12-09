@@ -14,7 +14,7 @@ from sklearn.utils.validation import check_array, check_is_fitted
 
 from pyts._base import UnivariateTransformerMixin
 from pyts.bag_of_words import BagOfWords
-from pyts.utils._utils import _word_vectorizer_params
+from pyts.utils._utils import _check_bools, _word_vectorizer_params
 
 
 class BagOfPatterns(BaseEstimator, UnivariateTransformerMixin):
@@ -147,6 +147,13 @@ class BagOfPatterns(BaseEstimator, UnivariateTransformerMixin):
 
         """
         # Transform each time series into a bag of words
+        _check_bools(
+            numerosity_reduction=self.numerosity_reduction,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+            sparse=self.sparse,
+            overlapping=self.overlapping,
+        )
         X = check_array(X, dtype=np.float64)
         bow = self._bag_of_words(X.shape[1])
         X_bow = bow.transform(X)
@@ -212,6 +219,13 @@ class BagOfPatterns(BaseEstimator, UnivariateTransformerMixin):
 
         """
         # Transform each time series into a bag of words
+        _check_bools(
+            numerosity_reduction=self.numerosity_reduction,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+            sparse=self.sparse,
+            overlapping=self.overlapping,
+        )
         X = check_array(X, dtype=np.float64)
         bow = self._bag_of_words(X.shape[1])
         X_bow = bow.transform(X)

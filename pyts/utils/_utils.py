@@ -24,6 +24,18 @@ def _word_vectorizer_params() -> dict[str, Any]:
     return {'lowercase': False, 'token_pattern': r'\S+'}
 
 
+def _check_bools(**params: Any) -> None:
+    """Check that each parameter is a bool.
+
+    Any value is truthy or falsy, so a value such as the string ``'False'``
+    would otherwise be silently used as ``True``. As in scikit-learn, only
+    ``bool`` and ``numpy.bool_`` are accepted (not ``0`` or ``1``).
+    """
+    for name, value in params.items():
+        if not isinstance(value, (bool, np.bool_)):
+            raise TypeError(f"'{name}' must be a bool (got {value!r}).")
+
+
 def _ceil_size(value: float) -> int:
     """Round up a size computed as a fraction of another size.
 
@@ -87,6 +99,7 @@ def segmentation(
     4
 
     """
+    _check_bools(overlapping=overlapping)
     if not isinstance(ts_size, (int, np.integer)):
         raise TypeError("'ts_size' must be an integer.")
     if not ts_size >= 2:

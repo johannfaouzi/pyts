@@ -14,7 +14,7 @@ from sklearn.utils.validation import check_array, check_is_fitted, check_X_y
 
 from pyts._base import UnivariateTransformerMixin
 from pyts.preprocessing import StandardScaler
-from pyts.utils._utils import _ceil_size
+from pyts.utils._utils import _ceil_size, _check_bools
 
 
 class DiscreteFourierTransform(BaseEstimator, UnivariateTransformerMixin):
@@ -101,6 +101,12 @@ class DiscreteFourierTransform(BaseEstimator, UnivariateTransformerMixin):
         self : object
 
         """
+        _check_bools(
+            drop_sum=self.drop_sum,
+            anova=self.anova,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+        )
         if self.anova:
             X, y = check_X_y(X, y, dtype=np.float64)
             X = cast(npt.NDArray[np.float64], X)
@@ -202,6 +208,12 @@ class DiscreteFourierTransform(BaseEstimator, UnivariateTransformerMixin):
             The selected Fourier coefficients for each sample.
 
         """
+        _check_bools(
+            drop_sum=self.drop_sum,
+            anova=self.anova,
+            norm_mean=self.norm_mean,
+            norm_std=self.norm_std,
+        )
         if self.anova:
             X, y = check_X_y(X, y, dtype=np.float64)
             X = cast(npt.NDArray[np.float64], X)

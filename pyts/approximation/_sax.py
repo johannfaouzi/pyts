@@ -12,6 +12,7 @@ from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
 from pyts.preprocessing import KBinsDiscretizer
+from pyts.utils._utils import _check_bools
 
 
 class SymbolicAggregateApproximation(BaseEstimator, UnivariateTransformerMixin):
@@ -98,6 +99,7 @@ class SymbolicAggregateApproximation(BaseEstimator, UnivariateTransformerMixin):
             Binned data.
 
         """
+        _check_bools(raise_warning=self.raise_warning)
         X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
         n_timestamps = X.shape[1]
         alphabet = self._check_params(n_timestamps)

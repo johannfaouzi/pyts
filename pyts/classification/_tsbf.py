@@ -20,7 +20,7 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateClassifierMixin, UnivariateTransformerMixin
-from pyts.utils._utils import _ceil_size
+from pyts.utils._utils import _ceil_size, _check_bools
 
 
 @njit(
@@ -659,6 +659,7 @@ class TSBF(UnivariateClassifierMixin, BaseEstimator):
 
         """
         # Extract some information from the dataset
+        _check_bools(bootstrap=self.bootstrap, oob_score=self.oob_score)
         X, y = check_X_y(X, y)
         n_samples, _n_timestamps = X.shape
         n_classes = np.unique(y).size

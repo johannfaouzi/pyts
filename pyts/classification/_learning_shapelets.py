@@ -34,7 +34,7 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateClassifierMixin
-from pyts.utils._utils import _ceil_size, _windowed_view
+from pyts.utils._utils import _ceil_size, _check_bools, _windowed_view
 
 # A ragged collection of shapelets, grouped by length: one 2D array of
 # shape (n_shapelets_per_size, length) per shapelet length/scale.
@@ -671,6 +671,7 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
         self : object
 
         """
+        _check_bools(fit_intercept=self.fit_intercept)
         X, y = check_X_y(X, y, dtype=np.float64)
         n_samples, n_timestamps = X.shape
         check_classification_targets(y)
@@ -1355,6 +1356,7 @@ class LearningShapelets(UnivariateClassifierMixin, BaseEstimator):
         self : object
 
         """
+        _check_bools(fit_intercept=self.fit_intercept)
         X, y = check_X_y(X, y)
         n_classes = len(LabelEncoder().fit(y).classes_)
         multi_class = self._check_params(n_classes)

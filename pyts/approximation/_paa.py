@@ -13,7 +13,7 @@ from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
 from pyts.utils import segmentation
-from pyts.utils._utils import _ceil_size
+from pyts.utils._utils import _ceil_size, _check_bools
 
 
 @njit(
@@ -124,6 +124,7 @@ class PiecewiseAggregateApproximation(BaseEstimator, UnivariateTransformerMixin)
         X_new : array, shape = (n_samples, n_timestamps_new)
 
         """
+        _check_bools(overlapping=self.overlapping)
         X = cast(npt.NDArray[Any], check_array(X))
         n_samples, n_timestamps = X.shape
 
