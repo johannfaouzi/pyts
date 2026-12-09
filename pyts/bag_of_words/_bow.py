@@ -136,6 +136,11 @@ class WordExtractor(BaseEstimator, UnivariateTransformerMixin):
         return X_bow
 
     def _check_params(self, n_timestamps: int) -> tuple[int, int]:
+        if not isinstance(self.numerosity_reduction, (bool, np.bool_)):
+            raise TypeError(
+                "'numerosity_reduction' must be a bool "
+                f"(got {self.numerosity_reduction!r})."
+            )
         if not isinstance(self.window_size, (int, np.integer, float, np.floating)):
             raise TypeError("'window_size' must be an integer or a float.")
         if isinstance(self.window_size, (int, np.integer)):
@@ -444,6 +449,11 @@ class BagOfWords(BaseEstimator, TransformerMixin):
     def _check_params(
         self, n_timestamps: int
     ) -> tuple[int, int, int, npt.NDArray[Any]]:
+        if not isinstance(self.numerosity_reduction, (bool, np.bool_)):
+            raise TypeError(
+                "'numerosity_reduction' must be a bool "
+                f"(got {self.numerosity_reduction!r})."
+            )
         if not isinstance(self.window_size, (int, np.integer, float, np.floating)):
             raise TypeError("'window_size' must be an integer or a float.")
         if isinstance(self.window_size, (int, np.integer)):

@@ -400,3 +400,18 @@ def test_actual_results_bag_of_words(params, X, arr_desired):
     """Test that the actual results are the expected ones."""
     arr_actual = BagOfWords(**params).fit_transform(X)
     np.testing.assert_array_equal(arr_actual, arr_desired)
+
+
+@pytest.mark.parametrize('value', ['False', 'bad', None, 0, 1])
+def test_numerosity_reduction_must_be_bool(value):
+    """A non-bool must not be silently treated as True/False by truthiness.
+
+    In particular, the string 'False' used to enable numerosity reduction.
+    """
+    err_msg = f"'numerosity_reduction' must be a bool (got {value!r})."
+    with pytest.raises(TypeError, match=re.escape(err_msg)):
+        WordExtractor(numerosity_reduction=value).fit_transform(X_word)
+    with pytest.raises(TypeError, match=re.escape(err_msg)):
+        BagOfWords(numerosity_reduction=value).fit_transform(
+            np.random.RandomState(0).randn(3, 20)
+        )
