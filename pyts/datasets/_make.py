@@ -127,6 +127,11 @@ def make_cylinder_bell_funnel(
                 "'weights' must be None or a list with 2 or "
                 f"3 elements (got {len(weights)})."
             )
+        if np.any(weights < 0):
+            raise ValueError(
+                "'weights' must contain non-negative values "
+                f"(got {weights.tolist()})."
+            )
         if len(weights) == 2:
             if sum(weights) > 1:
                 raise ValueError(

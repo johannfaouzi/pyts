@@ -35,6 +35,16 @@ from pyts.datasets import make_cylinder_bell_funnel
             ValueError,
             "'sum(weights)' cannot be larger than 1 if len(weights) == 2 (got 2.0)",
         ),
+        (
+            {'weights': [-0.5, 0.75, 0.75]},
+            ValueError,
+            "'weights' must contain non-negative values (got [-0.5, 0.75, 0.75]).",
+        ),
+        (
+            {'weights': [-0.5, 1.0]},
+            ValueError,
+            "'weights' must contain non-negative values (got [-0.5, 1.0]).",
+        ),
     ],
 )
 def test_parameter_check_make_cylinder_bell_funnel(params, error, err_msg):
