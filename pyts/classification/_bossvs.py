@@ -306,6 +306,11 @@ class BOSSVS(UnivariateClassifierMixin, BaseEstimator):
         return self.classes_[self.decision_function(X).argmax(axis=1)]
 
     def _check_params(self, n_timestamps: int) -> tuple[int, int]:
+        if not isinstance(self.numerosity_reduction, (bool, np.bool_)):
+            raise TypeError(
+                "'numerosity_reduction' must be a bool "
+                f"(got {self.numerosity_reduction!r})."
+            )
         # Words are built by joining symbols into space-separated tokens, so
         # the integer symbols of ``alphabet='ordinal'`` cannot be supported:
         # once there are more than 10 bins, joined integers are ambiguous

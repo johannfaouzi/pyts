@@ -236,3 +236,10 @@ def test_predict_series_of_another_length():
     )
     with pytest.raises(ValueError, match=re.escape(msg_error)):
         clf.predict(rng_length.randn(3, 10))
+
+
+@pytest.mark.parametrize('value', ['False', 'bad', None, 0, 1])
+def test_numerosity_reduction_must_be_bool(value):
+    err_msg = f"'numerosity_reduction' must be a bool (got {value!r})."
+    with pytest.raises(TypeError, match=re.escape(err_msg)):
+        BOSSVS(numerosity_reduction=value).fit(X, y)
