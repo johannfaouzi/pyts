@@ -16,7 +16,12 @@ from sklearn.base import BaseEstimator, clone
 
 from pyts import metrics
 from pyts.approximation import PiecewiseAggregateApproximation
-from pyts.classification import TSBF, KNeighborsClassifier, TimeSeriesForest
+from pyts.classification import (
+    TSBF,
+    KNeighborsClassifier,
+    LearningShapelets,
+    TimeSeriesForest,
+)
 from pyts.metrics import itakura_parallelogram, sakoe_chiba_band
 from pyts.multivariate.classification import MultivariateClassifier
 from pyts.transformation import ROCKET, ShapeletTransform
@@ -59,6 +64,7 @@ PARAMS = {
         'estimator': TimeSeriesForest(n_estimators=3, random_state=0)
     },
     'MultivariateTransformer': {'estimator': PiecewiseAggregateApproximation(4)},
+    'QuantileTransformer': {'n_quantiles': 24},
 }
 
 # Estimators whose input is not an array of floats
@@ -94,11 +100,11 @@ def _read_only(X):
     return X
 
 
-def _results(estimator, X):
+def _results(estimator, X, y=Y):
     """Fit the estimator and return its transformations or its predictions."""
-    estimator.fit(X, Y)
+    estimator.fit(X, y)
     if hasattr(estimator, 'transform'):
-        results = [estimator.transform(X), clone(estimator).fit_transform(X, Y)]
+        results = [estimator.transform(X), clone(estimator).fit_transform(X, y)]
     else:
         results = [estimator.predict(X)]
     return [res.toarray() if hasattr(res, 'toarray') else res for res in results]
@@ -121,17 +127,35 @@ def test_estimators_accept_read_only_arrays(estimator_class):
     assert not X_ro.flags.writeable
 
 
-def test_parallel_workers_accept_memory_maps():
+@pytest.mark.filterwarnings('ignore::sklearn.exceptions.ConvergenceWarning')
+@pytest.mark.parametrize(
+    'estimator, y',
+    [
+        pytest.param(
+            ShapeletTransform(n_shapelets=2, window_sizes=[4], random_state=0),
+            Y,
+            id='ShapeletTransform',
+        ),
+        # The one-vs-rest binary classifiers are fitted in parallel.
+        pytest.param(
+            LearningShapelets(
+                max_iter=3, min_shapelet_length=4, multi_class='ovr', random_state=0
+            ),
+            np.arange(40) % 3,
+            id='LearningShapelets-ovr',
+        ),
+    ],
+)
+def test_parallel_workers_accept_memory_maps(estimator, y):
     """The result with two workers equals the result without workers.
 
     joblib gives arrays above 1 MiB (``max_nbytes='1M'``) to the workers as
     read-only memory maps. ``max_nbytes=1`` does this for the small arrays of
     this test.
     """
-    estimator = ShapeletTransform(n_shapelets=2, window_sizes=[4], random_state=0)
-    expected = _results(clone(estimator), X_UNI)
+    expected = _results(clone(estimator), X_UNI, y)
     with parallel_config(max_nbytes=1):
-        actual = _results(clone(estimator).set_params(n_jobs=2), X_UNI)
+        actual = _results(clone(estimator).set_params(n_jobs=2), X_UNI, y)
     np.testing.assert_array_equal(actual, expected)
 
 

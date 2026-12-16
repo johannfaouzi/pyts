@@ -9,7 +9,7 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 from numpy.lib.stride_tricks import as_strided
-from sklearn.utils import check_array
+from sklearn.utils import check_array, check_X_y
 
 
 def _word_vectorizer_params() -> dict[str, Any]:
@@ -34,6 +34,26 @@ def _check_bools(**params: Any) -> None:
     for name, value in params.items():
         if not isinstance(value, (bool, np.bool_)):
             raise TypeError(f"'{name}' must be a bool (got {value!r}).")
+
+
+def _check_writeable_array(array: Any, **kwargs: Any) -> Any:
+    """Validate an array with ``check_array`` and make sure it is writeable.
+
+    The compiled (numba) functions only accept writeable arrays, whereas
+    ``DataFrame.to_numpy()`` (pandas 3), ``numpy.load(..., mmap_mode='r')`` and
+    joblib (for the arrays given to its workers) may return read-only arrays.
+    These arrays are copied, the other ones are not.
+    """
+    # pyrefly's scikit-learn stubs predate ``force_writeable`` (scikit-learn 1.6).
+    return check_array(array, force_writeable=True, **kwargs)  # pyrefly: ignore[unexpected-keyword]
+
+
+def _check_writeable_X_y(X: Any, y: Any, **kwargs: Any) -> tuple[Any, Any]:
+    """Validate X and y with ``check_X_y`` and make sure they are writeable.
+
+    See ``_check_writeable_array``.
+    """
+    return check_X_y(X, y, force_writeable=True, **kwargs)  # pyrefly: ignore[unexpected-keyword]
 
 
 def _ceil_size(value: float) -> int:

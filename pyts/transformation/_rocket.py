@@ -17,6 +17,7 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateTransformerMixin
+from pyts.utils._utils import _check_writeable_array
 
 _GENERATE_KERNELS_SIGNATURE = nb_types.Tuple(
     (
@@ -368,7 +369,7 @@ class ROCKET(BaseEstimator, UnivariateTransformerMixin):
         """
         X = cast(
             npt.NDArray[np.float64],
-            np.require(check_array(X, dtype=np.float64), requirements="W"),
+            _check_writeable_array(X, dtype=np.float64),
         )
         check_is_fitted(self, ['weights_', 'length_', 'bias_', 'dilation_', 'padding_'])
         # A dilated kernel spans ``(length - 1) * dilation + 1`` timestamps,
@@ -405,14 +406,11 @@ class ROCKET(BaseEstimator, UnivariateTransformerMixin):
                 "'kernel_sizes' must be a list, a tuple or "
                 f"an array (got {self.kernel_sizes})."
             )
-        kernel_sizes = np.require(
-            check_array(
-                self.kernel_sizes,
-                ensure_2d=False,
-                dtype=np.int64,
-                accept_large_sparse=False,
-            ),
-            requirements="W",
+        kernel_sizes = _check_writeable_array(
+            self.kernel_sizes,
+            ensure_2d=False,
+            dtype=np.int64,
+            accept_large_sparse=False,
         )
         if not np.all(2 <= kernel_sizes):
             # Mean-centering the single weight of a length-1 kernel makes it

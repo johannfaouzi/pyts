@@ -10,10 +10,9 @@ import numpy.typing as npt
 from numba import njit, prange
 from numpy.lib.stride_tricks import as_strided
 from sklearn.base import BaseEstimator
-from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _ceil_size, _check_bools
+from pyts.utils._utils import _ceil_size, _check_bools, _check_writeable_array
 
 
 def _trajectories(
@@ -220,7 +219,7 @@ class RecurrencePlot(BaseEstimator, UnivariateTransformerMixin):
 
         """
         _check_bools(flatten=self.flatten)
-        X = cast(npt.NDArray[Any], np.require(check_array(X), requirements="W"))
+        X = cast(npt.NDArray[Any], _check_writeable_array(X))
         if X.dtype.kind == 'f' and np.can_cast(X.dtype, np.float64, casting='safe'):
             X = X.astype(np.float64, copy=False)
         elif np.can_cast(X.dtype, np.int64, casting='safe'):

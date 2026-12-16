@@ -14,7 +14,7 @@ Version 0.15.0
   arrays above 1 MiB to the workers as read-only memory maps, so
   :class:`pyts.transformation.ShapeletTransform` and one-vs-rest
   :class:`pyts.classification.LearningShapelets` failed with ``n_jobs=2`` for
-  such data.
+  such data (by Mark Colley).
 
 - Raise a ``TypeError`` when a boolean parameter is not a boolean (``bool``
   or ``numpy.bool_``), as scikit-learn does: any value was used as a

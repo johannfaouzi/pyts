@@ -11,6 +11,8 @@ import numpy.typing as npt
 from numba import njit, prange
 from sklearn.utils import check_array
 
+from pyts.utils._utils import _check_writeable_array
+
 
 def _check_consistent_lengths(
     X: npt.NDArray[np.float64], Y: npt.NDArray[np.float64]
@@ -130,11 +132,11 @@ def lower_bound_yi(
     """
     X_train = cast(
         npt.NDArray[np.float64],
-        np.require(check_array(X_train, dtype=np.float64), requirements="W"),
+        _check_writeable_array(X_train, dtype=np.float64),
     )
     X_test = cast(
         npt.NDArray[np.float64],
-        np.require(check_array(X_test, dtype=np.float64), requirements="W"),
+        _check_writeable_array(X_test, dtype=np.float64),
     )
     _check_consistent_lengths(X_train, X_test)
     X_train_min = np.min(X_train, axis=1)
@@ -266,12 +268,10 @@ def _warping_envelope(
         The upper envelope.
 
     """
-    X = np.require(check_array(X, ensure_2d=False, allow_nd=True), requirements="W")
+    X = _check_writeable_array(X, ensure_2d=False, allow_nd=True)
     # The compiled envelope kernels only accept an int64 region, so
     # int32 or float region arrays must be converted first.
-    region = np.require(
-        check_array(region, ensure_min_samples=2, dtype=np.int64), requirements="W"
-    )
+    region = _check_writeable_array(region, ensure_min_samples=2, dtype=np.int64)
     n_dims = X.ndim
     if n_dims not in (2, 3):
         raise ValueError("X must be a two- or three-dimensional.")
@@ -587,7 +587,7 @@ def lower_bound_keogh(
     X_train = cast(npt.NDArray[np.float64], check_array(X_train, dtype=np.float64))
     X_test = cast(
         npt.NDArray[np.float64],
-        np.require(check_array(X_test, dtype=np.float64), requirements="W"),
+        _check_writeable_array(X_test, dtype=np.float64),
     )
     _check_consistent_lengths(X_train, X_test)
     n_samples_test, n_timestamps = X_test.shape
@@ -651,11 +651,11 @@ def lower_bound_improved(
     """
     X_train = cast(
         npt.NDArray[np.float64],
-        np.require(check_array(X_train, dtype=np.float64), requirements="W"),
+        _check_writeable_array(X_train, dtype=np.float64),
     )
     X_test = cast(
         npt.NDArray[np.float64],
-        np.require(check_array(X_test, dtype=np.float64), requirements="W"),
+        _check_writeable_array(X_test, dtype=np.float64),
     )
     _check_consistent_lengths(X_train, X_test)
     n_samples_test, n_timestamps = X_test.shape
@@ -665,9 +665,7 @@ def lower_bound_improved(
     # (``_warping_envelope`` performs the same conversion internally).
     region_arr = cast(
         npt.NDArray[np.int64],
-        np.require(
-            check_array(region, ensure_min_samples=2, dtype=np.int64), requirements="W"
-        ),
+        _check_writeable_array(region, ensure_min_samples=2, dtype=np.int64),
     )
 
     lower_train, upper_train = _warping_envelope(X_train, region_arr)

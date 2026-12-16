@@ -12,10 +12,9 @@ from numba import njit, prange
 from numba.typed import List
 from scipy.stats import norm
 from sklearn.base import BaseEstimator
-from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _check_bools
+from pyts.utils._utils import _check_bools, _check_writeable_array
 
 
 @njit(
@@ -175,7 +174,7 @@ class KBinsDiscretizer(BaseEstimator, UnivariateTransformerMixin):
         _check_bools(raise_warning=self.raise_warning)
         X = cast(
             npt.NDArray[np.float64],
-            np.require(check_array(X, dtype=np.float64), requirements="W"),
+            _check_writeable_array(X, dtype=np.float64),
         )
         n_samples, n_timestamps = X.shape
         self._check_params(n_timestamps)
