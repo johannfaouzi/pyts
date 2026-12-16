@@ -20,7 +20,12 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateClassifierMixin, UnivariateTransformerMixin
-from pyts.utils._utils import _ceil_size, _check_bools, _check_writeable_array
+from pyts.utils._utils import (
+    _as_writeable,
+    _ceil_size,
+    _check_bools,
+    _check_writeable_array,
+)
 
 
 @njit(
@@ -854,10 +859,12 @@ class TSBF(UnivariateClassifierMixin, BaseEstimator):
         )
 
         # Bin the probabilities
-        if isinstance(self._bins, (int, np.integer)):
-            n_bins = self._bins
+        bins = self._bins
+        if isinstance(bins, (int, np.integer)):
+            n_bins = bins
         else:
-            n_bins = len(self._bins) - 1
-        X_binned = histogram(X_proba, self._bins, n_bins, n_samples, n_classes)
+            bins = _as_writeable(bins)
+            n_bins = len(bins) - 1
+        X_binned = histogram(X_proba, bins, n_bins, n_samples, n_classes)
 
         return X_binned

@@ -21,7 +21,12 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateClassifierMixin, UnivariateTransformerMixin
-from pyts.utils._utils import _ceil_size, _check_bools, _check_writeable_array
+from pyts.utils._utils import (
+    _as_writeable,
+    _ceil_size,
+    _check_bools,
+    _check_writeable_array,
+)
 
 
 @njit(
@@ -170,7 +175,7 @@ class WindowFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
         # Extract the features from each window
         n_samples = X.shape[0]
         n_windows = self.indices_.shape[0]
-        return extract_features(X, n_samples, n_windows, self.indices_)
+        return extract_features(X, n_samples, n_windows, _as_writeable(self.indices_))
 
     def _check_params(
         self, X: npt.NDArray[np.float64]

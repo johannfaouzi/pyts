@@ -15,7 +15,7 @@ from sklearn.utils.multiclass import check_classification_targets
 from sklearn.utils.validation import check_array, check_is_fitted, check_X_y
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _check_writeable_array
+from pyts.utils._utils import _as_writeable, _check_writeable_array
 
 
 @njit(
@@ -190,7 +190,7 @@ class MultipleCoefficientBinning(BaseEstimator, UnivariateTransformerMixin):
             _check_writeable_array(X, dtype=np.float64),
         )
         self._check_consistent_lengths(X)
-        indices = _digitize(X, self.bin_edges_)
+        indices = _digitize(X, _as_writeable(self.bin_edges_))
         if isinstance(self._alphabet, str):
             return indices
         else:

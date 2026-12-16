@@ -16,6 +16,14 @@ Version 0.15.0
   :class:`pyts.classification.LearningShapelets` failed with ``n_jobs=2`` for
   such data (by Mark Colley).
 
+- Accept read-only fitted attributes in the estimators that give them to
+  compiled code: ``transform`` and ``predict`` raised ``TypeError: No matching
+  definition for argument type(s)`` after ``joblib.load`` with
+  ``mmap_mode='r'``. joblib also gives fitted attributes above 1 MiB to the
+  workers as read-only memory maps, so a fitted
+  :class:`pyts.transformation.ROCKET` failed in a ``FeatureUnion`` with
+  ``n_jobs=2`` (by Mark Colley).
+
 - Raise a ``TypeError`` when a boolean parameter is not a boolean (``bool``
   or ``numpy.bool_``), as scikit-learn does: any value was used as a
   boolean, so that the string ``'False'`` meant ``True``. Integers such as

@@ -17,7 +17,7 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _check_writeable_array
+from pyts.utils._utils import _as_writeable, _check_writeable_array
 
 _GENERATE_KERNELS_SIGNATURE = nb_types.Tuple(
     (
@@ -385,11 +385,11 @@ class ROCKET(BaseEstimator, UnivariateTransformerMixin):
             )
         X_new = apply_all_kernels(
             X,
-            self.weights_,
-            self.length_,
-            self.bias_,
-            self.dilation_,
-            self.padding_,
+            _as_writeable(self.weights_),
+            _as_writeable(self.length_),
+            _as_writeable(self.bias_),
+            _as_writeable(self.dilation_),
+            _as_writeable(self.padding_),
         )
         return X_new
 

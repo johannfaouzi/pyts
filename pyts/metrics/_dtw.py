@@ -510,7 +510,7 @@ def _dtw_region(
         x, y, precomputed_cost, dist, method="region"
     )
     region = (
-        cast(npt.NDArray[np.int64], check_array(region, dtype=np.int64))
+        cast(npt.NDArray[np.int64], _check_writeable_array(region, dtype=np.int64))
         if region is not None
         else None
     )
