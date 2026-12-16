@@ -13,7 +13,7 @@ from numba import njit, prange
 from numba import types as nb_types
 from sklearn.utils import check_array
 
-from pyts.utils._utils import _ceil_size, _check_bools
+from pyts.utils._utils import _ceil_size, _check_bools, _check_writeable_array
 
 _Dist = Callable[[float, float], float]
 
@@ -130,14 +130,11 @@ def _check_input_dtw(
     if dist == "precomputed":
         cost = cast(
             npt.NDArray[np.float64],
-            np.require(
-                check_array(
-                    precomputed_cost,
-                    ensure_2d=True,
-                    ensure_all_finite=False,  # pyrefly: ignore[unexpected-keyword]
-                    dtype=np.float64,
-                ),
-                requirements="W",
+            _check_writeable_array(
+                precomputed_cost,
+                ensure_2d=True,
+                ensure_all_finite=False,
+                dtype=np.float64,
             ),
         )
         n_timestamps_1, n_timestamps_2 = cost.shape
@@ -244,11 +241,11 @@ def cost_matrix(
     """
     x = cast(
         npt.NDArray[np.float64],
-        np.require(check_array(x, ensure_2d=False, dtype=np.float64), requirements="W"),
+        _check_writeable_array(x, ensure_2d=False, dtype=np.float64),
     )
     y = cast(
         npt.NDArray[np.float64],
-        np.require(check_array(y, ensure_2d=False, dtype=np.float64), requirements="W"),
+        _check_writeable_array(y, ensure_2d=False, dtype=np.float64),
     )
     if dist == 'square':
         dist_ = _square
@@ -1073,7 +1070,7 @@ def _check_dtw_region(
         return None
     region = cast(
         npt.NDArray[np.int64],
-        np.require(check_array(region, dtype=np.int64), requirements="W"),
+        _check_writeable_array(region, dtype=np.int64),
     )
     if region.shape != (2, n_timestamps_1):
         raise ValueError(

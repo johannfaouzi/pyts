@@ -9,11 +9,10 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit, prange
 from sklearn.base import BaseEstimator
-from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
 from pyts.utils import segmentation
-from pyts.utils._utils import _ceil_size, _check_bools
+from pyts.utils._utils import _ceil_size, _check_bools, _check_writeable_array
 
 
 @njit(
@@ -125,7 +124,7 @@ class PiecewiseAggregateApproximation(BaseEstimator, UnivariateTransformerMixin)
 
         """
         _check_bools(overlapping=self.overlapping)
-        X = cast(npt.NDArray[Any], np.require(check_array(X), requirements="W"))
+        X = cast(npt.NDArray[Any], _check_writeable_array(X))
         n_samples, n_timestamps = X.shape
 
         window_size, output_size = self._check_params(n_timestamps)

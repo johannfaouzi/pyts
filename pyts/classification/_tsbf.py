@@ -20,7 +20,7 @@ from sklearn.utils.validation import (
 )
 
 from pyts._base import UnivariateClassifierMixin, UnivariateTransformerMixin
-from pyts.utils._utils import _ceil_size, _check_bools
+from pyts.utils._utils import _ceil_size, _check_bools, _check_writeable_array
 
 
 @njit(
@@ -231,7 +231,7 @@ class IntervalFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
         """
         X = cast(
             npt.NDArray[np.float64],
-            np.require(check_array(X, dtype=np.float64), requirements="W"),
+            _check_writeable_array(X, dtype=np.float64),
         )
         check_is_fitted(self, 'interval_indices_')
         # The intervals are positions in the series seen in ``fit``: series of

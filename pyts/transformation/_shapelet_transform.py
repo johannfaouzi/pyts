@@ -14,14 +14,18 @@ from numpy.lib.stride_tricks import as_strided
 from sklearn.base import BaseEstimator
 from sklearn.feature_selection import f_classif, mutual_info_classif
 from sklearn.utils.validation import (
-    check_array,
     check_is_fitted,
     check_random_state,
-    check_X_y,
 )
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _ceil_sizes, _check_bools, _windowed_view
+from pyts.utils._utils import (
+    _ceil_sizes,
+    _check_bools,
+    _check_writeable_array,
+    _check_writeable_X_y,
+    _windowed_view,
+)
 
 # ``_extract_all_shapelets`` groups shapelets by window length: 'shapelets'
 # is a list of 2D arrays (one per window size), 'lengths' a list of plain
@@ -467,8 +471,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
 
         """
         _check_bools(remove_similar=self.remove_similar, sort=self.sort)
-        X, y = check_X_y(X, y, dtype=np.float64)
-        X = cast(npt.NDArray[np.float64], np.require(X, requirements="W"))
+        X, y = _check_writeable_X_y(X, y, dtype=np.float64)
         (n_shapelets, window_sizes, window_steps, n_jobs, rng) = self._check_params(
             X, y
         )
@@ -516,7 +519,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
         check_is_fitted(self, ['shapelets_', 'indices_', 'scores_'])
         X = cast(
             npt.NDArray[np.float64],
-            np.require(check_array(X, dtype=np.float64), requirements="W"),
+            _check_writeable_array(X, dtype=np.float64),
         )
         return self._transform(X)
 
@@ -547,8 +550,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
 
         """
         _check_bools(remove_similar=self.remove_similar, sort=self.sort)
-        X, y = check_X_y(X, y, dtype=np.float64)
-        X = cast(npt.NDArray[np.float64], np.require(X, requirements="W"))
+        X, y = _check_writeable_X_y(X, y, dtype=np.float64)
         (n_shapelets, window_sizes, window_steps, n_jobs, rng) = self._check_params(
             X, y
         )
