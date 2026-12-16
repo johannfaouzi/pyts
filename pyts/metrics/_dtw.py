@@ -130,11 +130,14 @@ def _check_input_dtw(
     if dist == "precomputed":
         cost = cast(
             npt.NDArray[np.float64],
-            check_array(
-                precomputed_cost,
-                ensure_2d=True,
-                ensure_all_finite=False,  # pyrefly: ignore[unexpected-keyword]
-                dtype=np.float64,
+            np.require(
+                check_array(
+                    precomputed_cost,
+                    ensure_2d=True,
+                    ensure_all_finite=False,  # pyrefly: ignore[unexpected-keyword]
+                    dtype=np.float64,
+                ),
+                requirements="W",
             ),
         )
         n_timestamps_1, n_timestamps_2 = cost.shape
@@ -239,8 +242,14 @@ def cost_matrix(
         Cost matrix.
 
     """
-    x = cast(npt.NDArray[np.float64], check_array(x, ensure_2d=False, dtype=np.float64))
-    y = cast(npt.NDArray[np.float64], check_array(y, ensure_2d=False, dtype=np.float64))
+    x = cast(
+        npt.NDArray[np.float64],
+        np.require(check_array(x, ensure_2d=False, dtype=np.float64), requirements="W"),
+    )
+    y = cast(
+        npt.NDArray[np.float64],
+        np.require(check_array(y, ensure_2d=False, dtype=np.float64), requirements="W"),
+    )
     if dist == 'square':
         dist_ = _square
     elif dist == 'absolute':
@@ -1062,7 +1071,10 @@ def _check_dtw_region(
     """
     if region is None:
         return None
-    region = cast(npt.NDArray[np.int64], check_array(region, dtype=np.int64))
+    region = cast(
+        npt.NDArray[np.int64],
+        np.require(check_array(region, dtype=np.int64), requirements="W"),
+    )
     if region.shape != (2, n_timestamps_1):
         raise ValueError(
             "The shape of 'region' must be equal to (2, n_timestamps_1) "

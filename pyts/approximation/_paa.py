@@ -125,7 +125,7 @@ class PiecewiseAggregateApproximation(BaseEstimator, UnivariateTransformerMixin)
 
         """
         _check_bools(overlapping=self.overlapping)
-        X = cast(npt.NDArray[Any], check_array(X))
+        X = cast(npt.NDArray[Any], np.require(check_array(X), requirements="W"))
         n_samples, n_timestamps = X.shape
 
         window_size, output_size = self._check_params(n_timestamps)

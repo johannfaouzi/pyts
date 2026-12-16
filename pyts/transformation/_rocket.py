@@ -366,7 +366,10 @@ class ROCKET(BaseEstimator, UnivariateTransformerMixin):
             Extracted features from the kernels.
 
         """
-        X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
+        X = cast(
+            npt.NDArray[np.float64],
+            np.require(check_array(X, dtype=np.float64), requirements="W"),
+        )
         check_is_fitted(self, ['weights_', 'length_', 'bias_', 'dilation_', 'padding_'])
         # A dilated kernel spans ``(length - 1) * dilation + 1`` timestamps,
         # minus twice its padding. Longer series are fine, but a series shorter
@@ -402,11 +405,14 @@ class ROCKET(BaseEstimator, UnivariateTransformerMixin):
                 "'kernel_sizes' must be a list, a tuple or "
                 f"an array (got {self.kernel_sizes})."
             )
-        kernel_sizes = check_array(
-            self.kernel_sizes,
-            ensure_2d=False,
-            dtype=np.int64,
-            accept_large_sparse=False,
+        kernel_sizes = np.require(
+            check_array(
+                self.kernel_sizes,
+                ensure_2d=False,
+                dtype=np.int64,
+                accept_large_sparse=False,
+            ),
+            requirements="W",
         )
         if not np.all(2 <= kernel_sizes):
             # Mean-centering the single weight of a length-1 kernel makes it

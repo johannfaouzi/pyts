@@ -173,7 +173,10 @@ class KBinsDiscretizer(BaseEstimator, UnivariateTransformerMixin):
 
         """
         _check_bools(raise_warning=self.raise_warning)
-        X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
+        X = cast(
+            npt.NDArray[np.float64],
+            np.require(check_array(X, dtype=np.float64), requirements="W"),
+        )
         n_samples, n_timestamps = X.shape
         self._check_params(n_timestamps)
 

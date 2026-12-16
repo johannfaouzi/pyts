@@ -220,7 +220,7 @@ class RecurrencePlot(BaseEstimator, UnivariateTransformerMixin):
 
         """
         _check_bools(flatten=self.flatten)
-        X = cast(npt.NDArray[Any], check_array(X))
+        X = cast(npt.NDArray[Any], np.require(check_array(X), requirements="W"))
         if X.dtype.kind == 'f' and np.can_cast(X.dtype, np.float64, casting='safe'):
             X = X.astype(np.float64, copy=False)
         elif np.can_cast(X.dtype, np.int64, casting='safe'):
