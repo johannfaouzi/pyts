@@ -7,6 +7,15 @@ Change Log
 Version 0.15.0
 --------------
 
+- Accept read-only input data and array parameters in the estimators and
+  functions that call compiled code: they raised ``TypeError: No matching
+  definition for argument type(s)``. pandas 3 (``DataFrame.to_numpy()``) and
+  ``numpy.load`` with ``mmap_mode='r'`` return read-only arrays. joblib gives
+  arrays above 1 MiB to the workers as read-only memory maps, so
+  :class:`pyts.transformation.ShapeletTransform` and one-vs-rest
+  :class:`pyts.classification.LearningShapelets` failed with ``n_jobs=2`` for
+  such data.
+
 - Raise a ``TypeError`` when a boolean parameter is not a boolean (``bool``
   or ``numpy.bool_``), as scikit-learn does: any value was used as a
   boolean, so that the string ``'False'`` meant ``True``. Integers such as

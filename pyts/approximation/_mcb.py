@@ -184,7 +184,10 @@ class MultipleCoefficientBinning(BaseEstimator, UnivariateTransformerMixin):
 
         """
         check_is_fitted(self, 'bin_edges_')
-        X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
+        X = cast(
+            npt.NDArray[np.float64],
+            np.require(check_array(X, dtype=np.float64), requirements="W"),
+        )
         self._check_consistent_lengths(X)
         indices = _digitize(X, self.bin_edges_)
         if isinstance(self._alphabet, str):

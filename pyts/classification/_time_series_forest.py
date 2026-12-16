@@ -151,7 +151,10 @@ class WindowFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
             Extracted features.
 
         """
-        X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
+        X = cast(
+            npt.NDArray[np.float64],
+            np.require(check_array(X, dtype=np.float64), requirements="W"),
+        )
         check_is_fitted(self)
         # The windows are positions in the series seen in ``fit``: series of
         # another length would give other features (or out-of-range indices).

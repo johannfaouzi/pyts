@@ -229,7 +229,10 @@ class IntervalFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
             Extracted features.
 
         """
-        X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
+        X = cast(
+            npt.NDArray[np.float64],
+            np.require(check_array(X, dtype=np.float64), requirements="W"),
+        )
         check_is_fitted(self, 'interval_indices_')
         # The intervals are positions in the series seen in ``fit``: series of
         # another length would give other features (or out-of-range indices).
@@ -829,7 +832,7 @@ class TSBF(UnivariateClassifierMixin, BaseEstimator):
         else:
             # ``histogram`` is only compiled for float64 bin edges, so
             # integer-valued edges (e.g. ``[0, 1]``) must be converted.
-            bins = np.asarray(self.bins, dtype=np.float64)
+            bins = np.array(self.bins, dtype=np.float64)
             if (np.diff(bins) < 0).any():
                 raise ValueError(
                     "If 'bins' is array-like, the bin edges "

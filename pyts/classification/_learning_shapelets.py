@@ -673,6 +673,7 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
         """
         _check_bools(fit_intercept=self.fit_intercept)
         X, y = check_X_y(X, y, dtype=np.float64)
+        X = cast(npt.NDArray[np.float64], np.require(X, requirements="W"))
         n_samples, n_timestamps = X.shape
         check_classification_targets(y)
         le = LabelEncoder().fit(y)
@@ -929,7 +930,10 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
         """
         check_is_fitted(self, ['shapelets_', 'coef_', 'intercept_', 'n_iter_'])
 
-        X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
+        X = cast(
+            npt.NDArray[np.float64],
+            np.require(check_array(X, dtype=np.float64), requirements="W"),
+        )
         n_samples, n_timestamps = X.shape
 
         # Derive distances between shapelets and time series

@@ -147,7 +147,7 @@ class MultivariateClassifier(MultivariateClassifierMixin, BaseEstimator):
         if self.weights is None:
             self._weights = None
         else:
-            self._weights = np.asarray(self.weights, dtype=np.float64)
+            self._weights = np.array(self.weights, dtype=np.float64)
             if self._weights.shape != (n_features,):
                 raise ValueError(
                     "'weights' must be None or array-like with shape "

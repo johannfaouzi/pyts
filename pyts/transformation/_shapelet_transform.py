@@ -468,6 +468,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
         """
         _check_bools(remove_similar=self.remove_similar, sort=self.sort)
         X, y = check_X_y(X, y, dtype=np.float64)
+        X = cast(npt.NDArray[np.float64], np.require(X, requirements="W"))
         (n_shapelets, window_sizes, window_steps, n_jobs, rng) = self._check_params(
             X, y
         )
@@ -513,7 +514,10 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
 
         """
         check_is_fitted(self, ['shapelets_', 'indices_', 'scores_'])
-        X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
+        X = cast(
+            npt.NDArray[np.float64],
+            np.require(check_array(X, dtype=np.float64), requirements="W"),
+        )
         return self._transform(X)
 
     # This overrides UnivariateTransformerMixin.fit_transform with a fully
@@ -544,6 +548,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
         """
         _check_bools(remove_similar=self.remove_similar, sort=self.sort)
         X, y = check_X_y(X, y, dtype=np.float64)
+        X = cast(npt.NDArray[np.float64], np.require(X, requirements="W"))
         (n_shapelets, window_sizes, window_steps, n_jobs, rng) = self._check_params(
             X, y
         )
@@ -646,7 +651,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
         # 'window_sizes_array'/'window_sizes_auto' is True here (the type
         # check above already ruled out every other case).
         if window_sizes_array:
-            window_sizes = np.asarray(self.window_sizes)
+            window_sizes = np.array(self.window_sizes)
             if window_sizes.ndim != 1:
                 raise ValueError("'window_sizes' must be one-dimensional.")
             if not issubclass(window_sizes.dtype.type, (np.integer, np.floating)):
@@ -679,7 +684,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
         if self.window_steps is None:
             window_steps = np.ones_like(window_sizes)
         else:
-            window_steps = np.asarray(self.window_steps)
+            window_steps = np.array(self.window_steps)
             if window_steps.ndim != 1:
                 raise ValueError("'window_steps' must be one-dimensional.")
             if window_steps.size != window_sizes.size:
@@ -811,7 +816,9 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
         """Fit all the time series"""
         n_samples, n_timestamps = X.shape
 
-        res = Parallel(n_jobs=n_jobs, verbose=self.verbose)(
+        # joblib memory-maps large arrays as read-only for the workers by default,
+        # and the compiled functions need writeable arrays (copy-on-write here).
+        res = Parallel(n_jobs=n_jobs, verbose=self.verbose, mmap_mode='c')(
             delayed(self._fit_one_time_series)(
                 X[i],
                 X,
