@@ -56,6 +56,16 @@ def _check_writeable_X_y(X: Any, y: Any, **kwargs: Any) -> tuple[Any, Any]:
     return check_X_y(X, y, force_writeable=True, **kwargs)  # pyrefly: ignore[unexpected-keyword]
 
 
+def _as_writeable(array: Any) -> Any:
+    """Return the array itself if it is writeable, and a writeable copy otherwise.
+
+    This is for the fitted attributes given to the compiled (numba) functions.
+    They are read-only after ``joblib.load(..., mmap_mode='r')``, and joblib gives
+    the ones above 1 MiB to its workers as read-only memory maps.
+    """
+    return np.require(array, requirements='W')
+
+
 def _ceil_size(value: float) -> int:
     """Round up a size computed as a fraction of another size.
 

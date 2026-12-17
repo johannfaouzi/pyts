@@ -35,6 +35,7 @@ from sklearn.utils.validation import (
 
 from pyts._base import UnivariateClassifierMixin
 from pyts.utils._utils import (
+    _as_writeable,
     _ceil_size,
     _check_bools,
     _check_writeable_array,
@@ -946,8 +947,8 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
             X,
             n_samples,
             n_timestamps,
-            self._shapelets,
-            self._lengths,
+            tuple(map(_as_writeable, self._shapelets)),
+            tuple(map(_as_writeable, self._lengths)),
             self.alpha,
         )
         distances = np.asarray(distances).T

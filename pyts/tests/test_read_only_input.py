@@ -1,7 +1,8 @@
-"""Testing that read-only input arrays are accepted.
+"""Testing that read-only input arrays and fitted attributes are accepted.
 
 Read-only arrays are returned by ``DataFrame.to_numpy()`` (pandas 3), by
 ``numpy.load(..., mmap_mode='r')`` and are given to the workers by joblib.
+Fitted attributes are read-only after ``joblib.load(..., mmap_mode='r')``.
 """
 
 # License: BSD-3-Clause
@@ -9,13 +10,18 @@ Read-only arrays are returned by ``DataFrame.to_numpy()`` (pandas 3), by
 import importlib
 import inspect
 
+import joblib
 import numpy as np
 import pytest
 from joblib import parallel_config
 from sklearn.base import BaseEstimator, clone
+from sklearn.pipeline import FeatureUnion
 
 from pyts import metrics
-from pyts.approximation import PiecewiseAggregateApproximation
+from pyts.approximation import (
+    MultipleCoefficientBinning,
+    PiecewiseAggregateApproximation,
+)
 from pyts.classification import (
     TSBF,
     KNeighborsClassifier,
@@ -94,6 +100,14 @@ def _estimators():
     return cases
 
 
+def _make_estimator(estimator_class):
+    """Create an estimator that fits the small data."""
+    params = PARAMS.get(estimator_class.__name__, {})
+    if 'random_state' in inspect.signature(estimator_class).parameters:
+        params = {**params, 'random_state': 0}
+    return estimator_class(**params)
+
+
 def _read_only(X):
     X = X.copy()
     X.setflags(write=False)
@@ -114,14 +128,10 @@ def _results(estimator, X, y=Y):
 @pytest.mark.parametrize('estimator_class', _estimators())
 def test_estimators_accept_read_only_arrays(estimator_class):
     """The result for a read-only array equals the result for a copy."""
-    name = estimator_class.__name__
-    X = X_MULTI if name in MULTIVARIATE else X_UNI
-    params = PARAMS.get(name, {})
-    if 'random_state' in inspect.signature(estimator_class).parameters:
-        params = {**params, 'random_state': 0}
+    X = X_MULTI if estimator_class.__name__ in MULTIVARIATE else X_UNI
     X_ro = _read_only(X)
-    expected = _results(estimator_class(**params), X.copy())
-    actual = _results(estimator_class(**params), X_ro)
+    expected = _results(_make_estimator(estimator_class), X.copy())
+    actual = _results(_make_estimator(estimator_class), X_ro)
     np.testing.assert_array_equal(actual, expected)
     np.testing.assert_array_equal(X_ro, X)
     assert not X_ro.flags.writeable
@@ -144,6 +154,12 @@ def test_estimators_accept_read_only_arrays(estimator_class):
             np.arange(40) % 3,
             id='LearningShapelets-ovr',
         ),
+        # The workers get the fitted attributes of the transformers.
+        pytest.param(
+            FeatureUnion([('mcb', MultipleCoefficientBinning(3, alphabet='ordinal'))]),
+            Y,
+            id='FeatureUnion',
+        ),
     ],
 )
 def test_parallel_workers_accept_memory_maps(estimator, y):
@@ -156,6 +172,52 @@ def test_parallel_workers_accept_memory_maps(estimator, y):
     expected = _results(clone(estimator), X_UNI, y)
     with parallel_config(max_nbytes=1):
         actual = _results(clone(estimator).set_params(n_jobs=2), X_UNI, y)
+    np.testing.assert_array_equal(actual, expected)
+
+
+def _fitted_cases():
+    """Public estimators, and parameters for which other attributes are used."""
+    cases = [
+        pytest.param(_make_estimator(*case.values), id=case.id)
+        for case in _estimators()
+    ]
+    return [
+        *cases,
+        pytest.param(
+            MultipleCoefficientBinning(n_bins=3, strategy='normal'),
+            id='MultipleCoefficientBinning-normal',
+        ),
+        pytest.param(
+            KNeighborsClassifier(metric='dtw_sakoechiba'),
+            id='KNeighborsClassifier-dtw_sakoechiba',
+        ),
+        pytest.param(
+            KNeighborsClassifier(metric='dtw_itakura'),
+            id='KNeighborsClassifier-dtw_itakura',
+        ),
+        pytest.param(
+            TSBF(n_estimators=30, bins=[0.0, 0.2, 0.5, 1.0], random_state=0),
+            id='TSBF-bins',
+        ),
+        pytest.param(
+            MultivariateClassifier(KNeighborsClassifier(), weights=[0.2, 0.3, 0.5]),
+            id='MultivariateClassifier-weights',
+        ),
+    ]
+
+
+@pytest.mark.filterwarnings('ignore::sklearn.exceptions.ConvergenceWarning')
+@pytest.mark.parametrize('estimator', _fitted_cases())
+def test_estimators_accept_read_only_fitted_attributes(estimator, tmp_path):
+    """The result with memory-mapped attributes equals the original result."""
+    X = X_MULTI if type(estimator).__name__ in MULTIVARIATE else X_UNI
+    estimator = clone(estimator).fit(X, Y)
+    joblib.dump(estimator, tmp_path / 'estimator.joblib')
+    loaded = joblib.load(tmp_path / 'estimator.joblib', mmap_mode='r')
+    method = 'transform' if hasattr(estimator, 'transform') else 'predict'
+    expected, actual = (getattr(est, method)(X) for est in (estimator, loaded))
+    if hasattr(expected, 'toarray'):
+        expected, actual = expected.toarray(), actual.toarray()
     np.testing.assert_array_equal(actual, expected)
 
 

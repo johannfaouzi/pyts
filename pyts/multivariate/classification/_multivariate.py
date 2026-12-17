@@ -16,6 +16,7 @@ from sklearn.utils.validation import check_is_fitted
 from pyts._base import MultivariateClassifierMixin
 from pyts.multivariate.utils import check_3d_array
 from pyts.multivariate.utils._utils import _check_n_features
+from pyts.utils._utils import _as_writeable
 
 
 class _SupportsFitPredict(Protocol):
@@ -195,7 +196,8 @@ class MultivariateClassifier(MultivariateClassifierMixin, BaseEstimator):
         for i, clf in enumerate(self.estimators_):
             y_pred[:, i] = clf.predict(X[:, i, :])
 
-        maj = _hard_vote(y_pred.astype('int64'), self._weights)
+        weights = None if self._weights is None else _as_writeable(self._weights)
+        maj = _hard_vote(y_pred.astype('int64'), weights)
         return self._le.inverse_transform(maj)
 
     @available_if(_check_soft_voting)
