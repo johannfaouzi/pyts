@@ -122,7 +122,7 @@ def test_reshape_with_nan(params, arr_desired):
         (
             {'strategy': 'whoops'},
             ValueError,
-            "'strategy' must be either 'uniform', 'quantile' or 'normal' "
+            "'strategy' must be either 'uniform', 'quantile', 'normal' or 'kmeans' "
             "(got {}).".format('whoops'),
         ),
     ],
@@ -178,9 +178,28 @@ def test_quantile_bins_are_invariant_to_positive_rescaling():
             [np.repeat(np.arange(5), 2)] * n_samples,
         ),
         ({'n_bins': 3, 'strategy': 'normal'}, [[-0.5, 0, 0.5]], [[0, 1, 2]]),
+        (
+            {'n_bins': 2, 'strategy': 'kmeans'},
+            [[0.0, 0.1, 0.2, 10.0, 10.1, 10.2]],
+            [[0, 0, 0, 1, 1, 1]],
+        ),
+        (
+            {'n_bins': 3, 'strategy': 'kmeans'},
+            [[0.0, 0.1, 0.2, 10.0, 10.1, 10.2], [0.0, 5.0, 6.0, 7.0, 20.0, 21.0]],
+            [[0, 1, 1, 2, 2, 2], [0, 1, 1, 1, 2, 2]],
+        ),
     ],
 )
 def test_actual_results(params, X, arr_desired):
     """Test that the actual results are the expected ones."""
     arr_actual = KBinsDiscretizer(**params).fit_transform(X)
     np.testing.assert_allclose(arr_actual, arr_desired, atol=1e-5, rtol=0.0)
+
+
+def test_kmeans_warning_smaller_n_bins():
+    """Test that equal k-means centers warn like equal quantiles do."""
+    X_const = np.array([[1.0, 1.0, 1.0, 1.0], [0.0, 1.0, 2.0, 10.0]])
+    discretizer = KBinsDiscretizer(n_bins=3, strategy='kmeans')
+    with pytest.warns(UserWarning, match='Some k-means centers are equal'):
+        arr_actual = discretizer.transform(X_const)
+    np.testing.assert_array_equal(arr_actual, [[0, 0, 0, 0], [0, 1, 1, 2]])

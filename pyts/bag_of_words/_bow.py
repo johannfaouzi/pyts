@@ -198,7 +198,7 @@ class BagOfWords(BaseEstimator, TransformerMixin):
         The number of bins to produce. It must be between 2 and
         ``min(n_timestamps, 26)``.
 
-    strategy : 'uniform', 'quantile' or 'normal' (default = 'normal')
+    strategy : 'uniform', 'quantile', 'normal' or 'kmeans' (default = 'normal')
         Strategy used to define the widths of the bins:
 
         - 'uniform': All bins in each sample have identical widths
@@ -498,10 +498,10 @@ class BagOfWords(BaseEstimator, TransformerMixin):
                 f"or equal to 26 (got {self.n_bins})."
             )
 
-        if self.strategy not in ['uniform', 'quantile', 'normal']:
+        if self.strategy not in ['uniform', 'quantile', 'normal', 'kmeans']:
             raise ValueError(
-                "'strategy' must be either 'uniform', 'quantile' "
-                f"or 'normal' (got {self.strategy})"
+                "'strategy' must be either 'uniform', 'quantile', "
+                f"'normal' or 'kmeans' (got {self.strategy})"
             )
 
         if not isinstance(self.window_step, (int, np.integer, float, np.floating)):

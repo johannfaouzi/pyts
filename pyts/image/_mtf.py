@@ -134,7 +134,7 @@ class MarkovTransitionField(BaseEstimator, UnivariateTransformerMixin):
     n_bins : int (default = 8)
         Number of bins (also known as the size of the alphabet)
 
-    strategy : 'uniform', 'quantile' or 'normal' (default = 'quantile')
+    strategy : 'uniform', 'quantile', 'normal' or 'kmeans' (default = 'quantile')
         Strategy used to define the widths of the bins:
 
         - 'uniform': All bins in each sample have identical widths
@@ -279,6 +279,8 @@ class MarkovTransitionField(BaseEstimator, UnivariateTransformerMixin):
             raise TypeError("'n_bins' must be an integer.")
         if not self.n_bins >= 2:
             raise ValueError("'n_bins' must be greater than or equal to 2.")
-        if self.strategy not in ['uniform', 'quantile', 'normal']:
-            raise ValueError("'strategy' must be 'uniform', 'quantile' or 'normal'.")
+        if self.strategy not in ['uniform', 'quantile', 'normal', 'kmeans']:
+            raise ValueError(
+                "'strategy' must be 'uniform', 'quantile', 'normal' or 'kmeans'."
+            )
         return image_size
