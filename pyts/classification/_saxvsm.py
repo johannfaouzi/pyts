@@ -44,7 +44,7 @@ class SAXVSM(UnivariateClassifierMixin, BaseEstimator):
         The number of bins to produce. It must be between 2 and
         ``min(window_size, 26)``.
 
-    strategy : 'uniform', 'quantile' or 'normal' (default = 'normal')
+    strategy : 'uniform', 'quantile', 'normal' or 'kmeans' (default = 'normal')
         Strategy used to define the widths of the bins:
 
         - 'uniform': All bins in each sample have identical widths

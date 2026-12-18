@@ -24,12 +24,14 @@ class SymbolicAggregateApproximation(BaseEstimator, UnivariateTransformerMixin):
         The number of bins to produce. It must be between 2 and
         ``min(n_timestamps, 26)``.
 
-    strategy : 'uniform', 'quantile' or 'normal' (default = 'quantile')
+    strategy : 'uniform', 'quantile', 'normal' or 'kmeans' (default = 'quantile')
         Strategy used to define the widths of the bins:
 
         - 'uniform': All bins in each sample have identical widths
         - 'quantile': All bins in each sample have the same number of points
         - 'normal': Bin edges are quantiles from a standard normal distribution
+        - 'kmeans': Bin edges are midpoints between one-dimensional
+          k-means centers of each sample
 
     raise_warning : bool (default = True)
         If True, a warning is raised when the number of bins is smaller for
@@ -122,10 +124,10 @@ class SymbolicAggregateApproximation(BaseEstimator, UnivariateTransformerMixin):
                 "'n_bins' must be greater than or equal to 2 and lower than "
                 f"or equal to 26 (got {self.n_bins})."
             )
-        if self.strategy not in ['uniform', 'quantile', 'normal']:
+        if self.strategy not in ['uniform', 'quantile', 'normal', 'kmeans']:
             raise ValueError(
-                "'strategy' must be either 'uniform', 'quantile' "
-                f"or 'normal' (got {self.strategy})"
+                "'strategy' must be either 'uniform', 'quantile', "
+                f"'normal' or 'kmeans' (got {self.strategy})"
             )
         if not (
             (self.alphabet is None)

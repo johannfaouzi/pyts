@@ -38,7 +38,7 @@ X = np.arange(30).reshape(3, 10)
         (
             {'strategy': 'whoops'},
             ValueError,
-            "'strategy' must be either 'uniform', 'quantile' or 'normal' "
+            "'strategy' must be either 'uniform', 'quantile', 'normal' or 'kmeans' "
             "(got {})".format('whoops'),
         ),
         (

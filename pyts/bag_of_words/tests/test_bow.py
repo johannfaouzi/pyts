@@ -183,7 +183,7 @@ X_bow[2, :8] = 20
                 'strategy': 'whoops',
             },
             ValueError,
-            "'strategy' must be either 'uniform', 'quantile' or 'normal' "
+            "'strategy' must be either 'uniform', 'quantile', 'normal' or 'kmeans' "
             "(got {})".format('whoops'),
         ),
         (
