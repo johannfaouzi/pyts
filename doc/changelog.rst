@@ -10,7 +10,7 @@ Version 0.15.0
 - Fix predictions and class probabilities from
   :class:`pyts.classification.KNeighborsClassifier` with ``metric='boss'``
   when passing the same array to ``fit`` and ``predict`` or ``predict_proba``.
-  The BOSS distance was incorrectly treated as symmetric (by Abitamim).
+  The BOSS distance was incorrectly treated as symmetric (by Abitamim Bharmal).
 
 - Accept read-only input data and array parameters in the estimators and
   functions that call compiled code: they raised ``TypeError: No matching
