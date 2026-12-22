@@ -140,6 +140,8 @@ class MarkovTransitionField(BaseEstimator, UnivariateTransformerMixin):
         - 'uniform': All bins in each sample have identical widths
         - 'quantile': All bins in each sample have the same number of points
         - 'normal': Bin edges are quantiles from a standard normal distribution
+        - 'kmeans': Bin edges are the midpoints between the sorted centers
+          of a one-dimensional k-means clustering of each sample
 
 
     overlapping : bool (default = False)

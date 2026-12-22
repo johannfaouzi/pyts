@@ -50,6 +50,8 @@ class SAXVSM(UnivariateClassifierMixin, BaseEstimator):
         - 'uniform': All bins in each sample have identical widths
         - 'quantile': All bins in each sample have the same number of points
         - 'normal': Bin edges are quantiles from a standard normal distribution
+        - 'kmeans': Bin edges are the midpoints between the sorted centers
+          of a one-dimensional k-means clustering of each sample
 
     numerosity_reduction : bool (default = True)
         If True, delete sample-wise all but one occurrence of back to back

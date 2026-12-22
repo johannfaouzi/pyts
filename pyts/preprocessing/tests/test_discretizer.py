@@ -154,6 +154,15 @@ def test_quantile_bins_are_invariant_to_positive_rescaling():
     np.testing.assert_array_equal(arr_actual, [[0, 0, 1, 1, 2, 2, 3, 3]] * 2)
 
 
+def test_kmeans_bins_are_invariant_to_positive_rescaling():
+    rng = np.random.default_rng(0)
+    X = rng.standard_normal((20, 100))
+    discretizer = KBinsDiscretizer(n_bins=5, strategy='kmeans')
+    arr_actual = discretizer.fit_transform(X)
+    arr_rescaled = discretizer.fit_transform(X * 1e-9)
+    np.testing.assert_array_equal(arr_actual, arr_rescaled)
+
+
 @pytest.mark.parametrize(
     'params, X, arr_desired',
     [
