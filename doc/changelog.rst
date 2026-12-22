@@ -7,6 +7,11 @@ Change Log
 Version 0.15.0
 --------------
 
+- Fix NaN probabilities from
+  :meth:`pyts.classification.LearningShapelets.predict_proba` with
+  ``multi_class='ovr'`` when all the scores of a sample are very negative
+  (by anticipate218).
+
 - Accept read-only input data and array parameters in the estimators and
   functions that call compiled code: they raised ``TypeError: No matching
   definition for argument type(s)``. pandas 3 (``DataFrame.to_numpy()``) and
