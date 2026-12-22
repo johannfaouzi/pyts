@@ -93,6 +93,92 @@ def _reshape_with_nan(
     return X_fill
 
 
+@njit("float64[:,:](float64[:,:], int64, int64)")
+def _kmeans_bins(
+    X: npt.NDArray[np.float64], n_samples: int, n_bins: int
+) -> npt.NDArray[np.float64]:
+    """Bin edges from one-dimensional k-means clustering of each sample.
+
+    Centers are initialized at the centers of uniform bins, as in
+    scikit-learn's ``KBinsDiscretizer``, and Lloyd's algorithm is run
+    until the labels no longer change, so the result is deterministic
+    and invariant to positive rescaling. Edges are the midpoints
+    between consecutive sorted centers.
+    """
+    n_timestamps = X.shape[1]
+    bin_edges = np.empty((n_samples, n_bins - 1))
+    for i in prange(n_samples):
+        sample_min = X[i, 0]
+        sample_max = X[i, 0]
+        for j in range(1, n_timestamps):
+            if X[i, j] < sample_min:
+                sample_min = X[i, j]
+            if X[i, j] > sample_max:
+                sample_max = X[i, j]
+        centers = np.empty(n_bins)
+        width = (sample_max - sample_min) / n_bins
+        for k in range(n_bins):
+            centers[k] = sample_min + (k + 0.5) * width
+        labels = np.empty(n_timestamps, dtype=np.int64)
+        for j in range(n_timestamps):
+            labels[j] = -1
+        for _ in range(300):
+            changed = False
+            for j in range(n_timestamps):
+                best = 0
+                best_distance = np.abs(X[i, j] - centers[0])
+                for k in range(1, n_bins):
+                    distance = np.abs(X[i, j] - centers[k])
+                    if distance < best_distance:
+                        best = k
+                        best_distance = distance
+                if labels[j] != best:
+                    labels[j] = best
+                    changed = True
+            sums = np.zeros(n_bins)
+            counts = np.zeros(n_bins, dtype=np.int64)
+            for j in range(n_timestamps):
+                sums[labels[j]] += X[i, j]
+                counts[labels[j]] += 1
+            # Relocate empty clusters to the points farthest from their
+            # assigned center, as scikit-learn's KMeans does; without
+            # this, a uniform-bin center between two modes can stay
+            # empty and its bin is never used.
+            relocated = False
+            chosen = np.empty(n_timestamps, dtype=np.bool_)
+            for j in range(n_timestamps):
+                chosen[j] = False
+            for k in range(n_bins):
+                if counts[k] == 0:
+                    farthest = -1
+                    farthest_distance = 0.0
+                    for j in range(n_timestamps):
+                        if not chosen[j]:
+                            distance = np.abs(X[i, j] - centers[labels[j]])
+                            if distance > farthest_distance:
+                                farthest = j
+                                farthest_distance = distance
+                    if farthest >= 0:
+                        centers[k] = X[i, farthest]
+                        chosen[farthest] = True
+                        relocated = True
+            if not changed and not relocated:
+                break
+            for k in range(n_bins):
+                if counts[k] > 0:
+                    centers[k] = sums[k] / counts[k]
+        for k in range(1, n_bins):
+            center = centers[k]
+            m = k - 1
+            while m >= 0 and centers[m] > center:
+                centers[m + 1] = centers[m]
+                m -= 1
+            centers[m + 1] = center
+        for k in range(n_bins - 1):
+            bin_edges[i, k] = (centers[k] + centers[k + 1]) / 2
+    return bin_edges
+
+
 class KBinsDiscretizer(BaseEstimator, UnivariateTransformerMixin):
     """Bin continuous data into intervals sample-wise.
 
@@ -103,12 +189,18 @@ class KBinsDiscretizer(BaseEstimator, UnivariateTransformerMixin):
         determined by the minimum and maximum of the input data. It must
         be greater than or equal to 2.
 
-    strategy : 'uniform', 'quantile' or 'normal' (default = 'quantile')
+    strategy : 'uniform', 'quantile', 'normal' or 'kmeans' (default = 'quantile')
         Strategy used to define the widths of the bins:
 
         - 'uniform': All bins in each sample have identical widths
         - 'quantile': All bins in each sample have the same number of points
         - 'normal': Bin edges are quantiles from a standard normal distribution
+        - 'kmeans': Bin edges are the midpoints between the sorted centers
+          of a one-dimensional k-means clustering of each sample, as in
+          scikit-learn's ``KBinsDiscretizer``. The clustering is
+          deterministic: centers are initialized at the centers of
+          uniform bins and Lloyd's algorithm is run until the labels
+          no longer change.
 
     raise_warning : bool (default = True)
         If True, a warning is raised when the number of bins is smaller for
@@ -190,10 +282,10 @@ class KBinsDiscretizer(BaseEstimator, UnivariateTransformerMixin):
             raise ValueError(
                 f"'n_bins' must be greater than or equal to 2 (got {self.n_bins})."
             )
-        if self.strategy not in ['uniform', 'quantile', 'normal']:
+        if self.strategy not in ['uniform', 'quantile', 'normal', 'kmeans']:
             raise ValueError(
-                "'strategy' must be either 'uniform', 'quantile' "
-                f"or 'normal' (got {self.strategy})."
+                "'strategy' must be either 'uniform', 'quantile', "
+                f"'normal' or 'kmeans' (got {self.strategy})."
             )
 
     def _compute_bins(
@@ -208,6 +300,34 @@ class KBinsDiscretizer(BaseEstimator, UnivariateTransformerMixin):
         elif strategy == 'uniform':
             sample_min, sample_max = np.min(X, axis=1), np.max(X, axis=1)
             bin_edges = _uniform_bins(sample_min, sample_max, n_samples, n_bins).T
+        elif strategy == 'kmeans':
+            bin_edges = _kmeans_bins(X, n_samples, n_bins)
+            # Samples with fewer distinct values than bins can produce
+            # duplicate centers and hence duplicate edges; drop them the
+            # same way equal quantiles are dropped above.
+            mask = np.c_[
+                bin_edges[:, :-1] != bin_edges[:, 1:],
+                np.full((n_samples, 1), True),
+            ]
+            if (n_bins > 2) and np.any(~mask):
+                samples = np.where(np.any(~mask, axis=1))[0]
+                if self.raise_warning:
+                    warn(
+                        "Some k-means centers are equal. The number of bins "
+                        f"will be smaller for sample {samples}. Consider "
+                        "decreasing the number of bins or removing these "
+                        "samples.",
+                        UserWarning,
+                        stacklevel=2,
+                    )
+                lengths = np.sum(mask, axis=1)
+                max_length = np.max(lengths)
+                bin_edges_ = List()
+                for i in range(n_samples):
+                    bin_edges_.append(bin_edges[i][mask[i]])
+                bin_edges = _reshape_with_nan(
+                    bin_edges_, n_samples, lengths, max_length
+                )
         else:
             bin_edges = np.percentile(
                 X, np.linspace(0, 100, self.n_bins + 1)[1:-1], axis=1

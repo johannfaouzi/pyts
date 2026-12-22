@@ -33,6 +33,10 @@ Version 0.15.0
 - Raise a clear error in :func:`pyts.datasets.make_cylinder_bell_funnel` for
   negative ``weights`` (by Mohamed Tamer).
 
+- Add the ``'kmeans'`` strategy to
+  :class:`pyts.preprocessing.KBinsDiscretizer` and the estimators that
+  use it (by Mohamed Tamer).
+
 Version 0.14.2
 --------------
 

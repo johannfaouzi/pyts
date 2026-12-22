@@ -170,7 +170,7 @@ def test_aggregated_markov_transition_field(image_size, start, end, X_mtf, arr_d
         (
             {'strategy': 'whoops'},
             ValueError,
-            "'strategy' must be 'uniform', 'quantile' or 'normal'.",
+            "'strategy' must be 'uniform', 'quantile', 'normal' or 'kmeans'.",
         ),
     ],
 )
