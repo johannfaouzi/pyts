@@ -1489,9 +1489,10 @@ class LearningShapelets(UnivariateClassifierMixin, BaseEstimator):
         elif self._multi_class == 'multinomial':
             proba = _softmax(X_new, n_samples, len(self.classes_))
         else:
-            # OvR normalization, like LibLinear's predict_probability
-            proba = _expit(X_new)
-            proba /= proba.sum(axis=1).reshape((proba.shape[0], -1))
+            # Normalize sigmoid scores in log space: for large negative
+            # scores, all sigmoid values in a row can underflow to zero.
+            log_proba = -np.logaddexp(0, -X_new)
+            proba = _softmax(log_proba, n_samples, len(self.classes_))
         return proba
 
     def predict(self, X: npt.ArrayLike) -> npt.NDArray[Any]:
