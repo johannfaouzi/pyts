@@ -7,6 +7,11 @@ Change Log
 Version 0.15.0
 --------------
 
+- Fix NaN probabilities from
+  :meth:`pyts.classification.LearningShapelets.predict_proba` with
+  ``multi_class='ovr'`` when all the scores of a sample are very negative
+  (by anticipate218).
+
 - Fix predictions and class probabilities from
   :class:`pyts.classification.KNeighborsClassifier` with ``metric='boss'``
   when passing the same array to ``fit`` and ``predict`` or ``predict_proba``.

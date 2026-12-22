@@ -995,6 +995,22 @@ def test_single_sample(X, y, params):
     np.testing.assert_array_equal(y_pred, clf.predict(X)[:1])
 
 
+def test_ovr_probabilities_for_large_negative_scores(monkeypatch):
+    """Normalize sigmoid scores even when every sigmoid rounds to zero."""
+    clf = LearningShapelets(multi_class='ovr')
+    clf._multi_class = 'ovr'
+    clf.classes_ = np.arange(3)
+    scores = np.array([[-801.0, -800.0, -802.0], [-1.0, 0.0, 1.0]])
+    monkeypatch.setattr(clf, 'decision_function', lambda X: scores)
+
+    proba = clf.predict_proba(X_multi[:2])
+    # Far in the negative tail, sigmoid scores are proportional to exp(x).
+    tail = np.exp([-1.0, 0.0, -2.0])
+    ordinary = 1 / (1 + np.exp(-scores[1]))
+    np.testing.assert_allclose(proba[0], tail / tail.sum())
+    np.testing.assert_allclose(proba[1], ordinary / ordinary.sum())
+
+
 @pytest.mark.filterwarnings("ignore:Maximum number of iterations")
 @pytest.mark.parametrize('dtype', ['float16', 'float32', 'int16', 'int32', 'int64'])
 @pytest.mark.parametrize('X, y', [(X_bin, y_bin), (X_multi, y_multi)])
