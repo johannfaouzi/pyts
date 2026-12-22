@@ -215,6 +215,9 @@ class KNeighborsClassifier(UnivariateClassifierMixin, BaseEstimator):
             )
 
         elif self.metric == 'boss':
+            # BOSS is asymmetric. A distinct view prevents scikit-learn from
+            # mirroring distances when the training array is also the query.
+            X = X.view()
             self._clf = SklearnKNN(
                 n_neighbors=self.n_neighbors,
                 weights=self.weights,

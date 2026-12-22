@@ -47,6 +47,16 @@ def test_actual_results(params):
     np.testing.assert_array_equal(pred_actual, y)
 
 
+def test_boss_predictions_on_training_data():
+    X = np.array([[3, 0], [1, 10], [6, 7], [2, 10]])
+    clf = KNeighborsClassifier(n_neighbors=3, metric='boss').fit(X, [0, 0, 1, 1])
+
+    # Only the first row ignores the second feature when finding its neighbors.
+    expected_proba = np.array([[2, 1], [1, 2], [1, 2], [1, 2]]) / 3
+    np.testing.assert_array_equal(clf.predict(X), [0, 1, 1, 1])
+    np.testing.assert_allclose(clf.predict_proba(X), expected_proba)
+
+
 @njit
 def absolute_distance(x, y):
     return abs(x - y)

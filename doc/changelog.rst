@@ -12,6 +12,11 @@ Version 0.15.0
   ``multi_class='ovr'`` when all the scores of a sample are very negative
   (by anticipate218).
 
+- Fix predictions and class probabilities from
+  :class:`pyts.classification.KNeighborsClassifier` with ``metric='boss'``
+  when passing the same array to ``fit`` and ``predict`` or ``predict_proba``.
+  The BOSS distance was incorrectly treated as symmetric (by Abitamim Bharmal).
+
 - Accept read-only input data and array parameters in the estimators and
   functions that call compiled code: they raised ``TypeError: No matching
   definition for argument type(s)``. pandas 3 (``DataFrame.to_numpy()``) and
@@ -37,6 +42,10 @@ Version 0.15.0
 
 - Raise a clear error in :func:`pyts.datasets.make_cylinder_bell_funnel` for
   negative ``weights`` (by Mohamed Tamer).
+
+- Add the ``'kmeans'`` strategy to
+  :class:`pyts.preprocessing.KBinsDiscretizer` and the estimators that
+  use it (by Mohamed Tamer).
 
 Version 0.14.2
 --------------
