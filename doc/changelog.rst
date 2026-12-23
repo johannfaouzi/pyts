@@ -7,6 +7,11 @@ Change Log
 Version 0.15.0
 --------------
 
+- Fix incorrect distances, including NaN, in
+  :class:`pyts.image.RecurrencePlot` with int64 input: squared trajectory
+  differences could overflow for ``dimension > 1``, as could differences
+  outside the int64 range (by Sabari Vadivelan S).
+
 - Fix NaN probabilities from
   :meth:`pyts.classification.LearningShapelets.predict_proba` with
   ``multi_class='ovr'`` when all the scores of a sample are very negative

@@ -31,6 +31,7 @@ def _trajectories(
 
 @njit(["float64(float64, float64)", "float64(int64, int64)"], inline="always")
 def _absolute_difference(a: int | float, b: int | float) -> float:
+    """Use exact uint64 subtraction; any absolute int64 difference fits."""
     if isinstance(a, float):
         return abs(a - b)
     return float(np.uint64(max(a, b)) - np.uint64(min(a, b)))
