@@ -7,6 +7,12 @@ Change Log
 Version 0.15.0
 --------------
 
+- Fix predictions and class probabilities from
+  :class:`pyts.classification.KNeighborsClassifier` with
+  ``metric='dtw_multiscale'`` or ``metric='dtw_fast'`` when passing the same
+  array to ``fit`` and ``predict`` or ``predict_proba``. These approximate
+  DTW distances were incorrectly treated as symmetric (by Egbertjing).
+
 - Fix NaN probabilities from
   :meth:`pyts.classification.LearningShapelets.predict_proba` with
   ``multi_class='ovr'`` when all the scores of a sample are very negative

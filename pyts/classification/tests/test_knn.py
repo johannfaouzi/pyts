@@ -57,6 +57,42 @@ def test_boss_predictions_on_training_data():
     np.testing.assert_allclose(clf.predict_proba(X), expected_proba)
 
 
+@pytest.mark.parametrize(
+    'method, options, X, pred_desired',
+    [
+        (
+            'multiscale',
+            None,
+            [[3, 1, 0, 3, 3], [1, 3, 2, 3, 1], [3, 1, 3, 1, 3], [3, 0, 2, 3, 0]],
+            [0, 0, 1, 1],
+        ),
+        (
+            'fast',
+            {'radius': 1},
+            [[3, 3, 0, 2, 3], [1, 0, 1, 2, 2], [3, 1, 0, 1, 2], [1, 3, 3, 2, 2]],
+            [1, 1, 0, 1],
+        ),
+    ],
+)
+def test_approximate_dtw_predictions_on_training_data(method, options, X, pred_desired):
+    X = np.array(X)
+    clf = KNeighborsClassifier(
+        n_neighbors=3, metric=f'dtw_{method}', metric_params=options
+    )
+    clf.fit(X, [0, 0, 1, 1])
+
+    # The distance from a time series to another one is not always equal to
+    # the distance in the other direction.
+    distances = np.array(
+        [[dtw(a, b, method=method, options=options) for b in X] for a in X]
+    )
+    assert not np.allclose(distances, distances.T)
+
+    proba_desired = np.where(np.array(pred_desired)[:, None] == [0, 1], 2, 1) / 3
+    np.testing.assert_array_equal(clf.predict(X), pred_desired)
+    np.testing.assert_allclose(clf.predict_proba(X), proba_desired)
+
+
 @njit
 def absolute_distance(x, y):
     return abs(x - y)

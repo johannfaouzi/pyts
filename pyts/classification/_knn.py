@@ -195,6 +195,11 @@ class KNeighborsClassifier(UnivariateClassifierMixin, BaseEstimator):
             )
 
         elif self.metric == 'dtw_multiscale':
+            # The constraint region depends on which optimal path is kept
+            # among ties at the lower resolution, which makes this distance
+            # asymmetric. A distinct view prevents scikit-learn from mirroring
+            # distances when the training array is also the query.
+            X = X.view()
             self._clf = SklearnKNN(
                 n_neighbors=self.n_neighbors,
                 weights=self.weights,
@@ -205,6 +210,8 @@ class KNeighborsClassifier(UnivariateClassifierMixin, BaseEstimator):
             )
 
         elif self.metric == 'dtw_fast':
+            # Asymmetric for the same reason as 'dtw_multiscale'.
+            X = X.view()
             self._clf = SklearnKNN(
                 n_neighbors=self.n_neighbors,
                 weights=self.weights,
