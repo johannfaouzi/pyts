@@ -25,6 +25,7 @@ from pyts.utils._utils import (
     _ceil_size,
     _check_bools,
     _check_writeable_array,
+    _integer_linspace,
 )
 
 
@@ -206,9 +207,9 @@ class IntervalFeatureExtractor(BaseEstimator, UnivariateTransformerMixin):
         )
 
         # Generate the indices of the intervals
-        interval_indices = np.linspace(
-            subseries_start, subseries_end, n_intervals + 1, axis=1
-        ).astype('int64')
+        interval_indices = _integer_linspace(
+            subseries_start, subseries_end, n_intervals + 1
+        )
 
         # Save the relevant parameters as attributes
         self.interval_indices_ = interval_indices

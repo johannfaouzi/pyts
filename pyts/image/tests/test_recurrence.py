@@ -321,3 +321,32 @@ def test_fallback_numeric_dtypes(dtype, dimension):
     actual = RecurrencePlot(dimension=dimension).transform(X.astype(dtype))
     assert actual.dtype == np.float64
     np.testing.assert_allclose(actual, expected)
+
+
+@pytest.mark.parametrize('dimension', [1, 2, 3])
+@pytest.mark.parametrize(
+    'series',
+    [
+        [0, 4_000_000_000, 8_000_000_000, 12_000_000_000],
+        [-(2**63), 2**63 - 1, 0, -1],
+        [2**60, 2**60 + 1, 2**60 + 2, 2**60 + 3],
+    ],
+)
+def test_recurrence_plot_int64_distances(dimension, series):
+    X = np.array([series], dtype=np.int64)
+    trajectories = [
+        series[i : i + dimension] for i in range(len(series) - dimension + 1)
+    ]
+    expected = np.array(
+        [
+            [
+                np.sqrt(
+                    float(sum((a - b) ** 2 for a, b in zip(first, second, strict=True)))
+                )
+                for second in trajectories
+            ]
+            for first in trajectories
+        ]
+    )
+    actual = RecurrencePlot(dimension=dimension).transform(X)
+    np.testing.assert_allclose(actual[0], expected, rtol=1e-15, atol=0)

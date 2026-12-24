@@ -13,6 +13,24 @@ Version 0.15.0
   array to ``fit`` and ``predict`` or ``predict_proba``. These approximate
   DTW distances were incorrectly treated as symmetric (by Egbertjing).
 
+- Fix incorrect distances, including NaN, in
+  :class:`pyts.image.RecurrencePlot` with int64 input: squared trajectory
+  differences could overflow for ``dimension > 1``, as could differences
+  outside the int64 range (by Sabari Vadivelan S).
+
+- Fix the bounds of :func:`pyts.metrics.itakura_parallelogram` and
+  :func:`pyts.metrics.sakoe_chiba_band`, which were rounded to two decimals:
+  cells close to the border of the region could be wrongly included or
+  excluded, so that DTW with the Itakura parallelogram could depend on the
+  order of the two time series (by Ranjan Sharma).
+
+- Fix the bounds of the windows computed by :func:`pyts.utils.segmentation`
+  (used by :class:`pyts.approximation.PiecewiseAggregateApproximation` and
+  the image and bag-of-words algorithms), of the groups of
+  :class:`pyts.decomposition.SingularSpectrumAnalysis` when ``groups`` is an
+  integer, and of the intervals of :class:`pyts.classification.TSBF`: some of
+  them were off by one because of floating-point errors (by Ranjan Sharma).
+
 - Fix NaN probabilities from
   :meth:`pyts.classification.LearningShapelets.predict_proba` with
   ``multi_class='ovr'`` when all the scores of a sample are very negative

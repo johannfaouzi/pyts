@@ -29,6 +29,14 @@ def _trajectories(
     return as_strided(X, shape=shape_new, strides=strides_new)
 
 
+@njit(["float64(float64, float64)", "float64(int64, int64)"], inline="always")
+def _absolute_difference(a: int | float, b: int | float) -> float:
+    """Use exact uint64 subtraction; any absolute int64 difference fits."""
+    if isinstance(a, float):
+        return abs(a - b)
+    return float(np.uint64(max(a, b)) - np.uint64(min(a, b)))
+
+
 # ``check_array(X)`` (in ``transform``) does not force float64, and this
 # file's own unit tests call ``transform`` directly on an int64 array, so
 # both dtypes are compiled eagerly.
@@ -53,7 +61,7 @@ def _recurrence_plot_dim1(
     for i in prange(n_samples):
         for j in prange(n_timestamps):
             for k in range(n_timestamps):
-                X_dist[i, j, k] = abs(X[i, j] - X[i, k])
+                X_dist[i, j, k] = _absolute_difference(X[i, j], X[i, k])
     return X_dist
 
 
@@ -89,7 +97,7 @@ def _recurrence_plot_dimn(
             for k in range(n_trajectories):
                 total = 0.0
                 for d in range(dimension):
-                    diff = X_traj[i, j, d] - X_traj[i, k, d]
+                    diff = _absolute_difference(X_traj[i, j, d], X_traj[i, k, d])
                     total += diff * diff
                 X_dist[i, j, k] = np.sqrt(total)
     return X_dist
