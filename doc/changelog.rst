@@ -7,6 +7,11 @@ Change Log
 Version 0.15.0
 --------------
 
+- Fix incorrect distances, including NaN, in
+  :class:`pyts.image.RecurrencePlot` with int64 input: squared trajectory
+  differences could overflow for ``dimension > 1``, as could differences
+  outside the int64 range (by Sabari Vadivelan S).
+
 - Fix the bounds of :func:`pyts.metrics.itakura_parallelogram` and
   :func:`pyts.metrics.sakoe_chiba_band`, which were rounded to two decimals:
   cells close to the border of the region could be wrongly included or
