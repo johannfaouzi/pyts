@@ -509,6 +509,37 @@ def test_actual_results_dtw_sakoechiba(params, res_desired):
     np.testing.assert_allclose(acc_cost_mat_actual, res_desired['acc_cost_mat'])
 
 
+def _band_from_mask(mask):
+    """Return the first and last (excluded) valid columns of each row."""
+    return np.array([mask.argmax(axis=1), mask.shape[1] - mask[:, ::-1].argmax(axis=1)])
+
+
+@pytest.mark.parametrize('n_timestamps_1, n_timestamps_2', [(203, 408), (408, 203)])
+def test_sakoe_chiba_band_exact(n_timestamps_1, n_timestamps_2):
+    """Test that the bounds are exact for long time series.
+
+    The condition is checked with integers only, after multiplying it by the
+    size of the shorter time series minus one.
+    """
+    window_size = 20
+    i, j = np.ogrid[:n_timestamps_1, :n_timestamps_2]
+    shortest = min(n_timestamps_1, n_timestamps_2) - 1
+    gap = np.abs(i * (n_timestamps_2 - 1) - j * (n_timestamps_1 - 1))
+    arr_desired = _band_from_mask(gap <= window_size * shortest)
+    arr_actual = sakoe_chiba_band(n_timestamps_1, n_timestamps_2, window_size)
+    np.testing.assert_array_equal(arr_actual, arr_desired)
+
+
+@pytest.mark.parametrize('n_timestamps', [23, 110, 150])
+@pytest.mark.parametrize('max_slope', [1.6, 1.9, 2.0, 2.8])
+def test_itakura_parallelogram_symmetric(n_timestamps, max_slope):
+    """Test that both time series play the same role when they have equal lengths."""
+    start, end = itakura_parallelogram(n_timestamps, max_slope=max_slope)
+    j = np.arange(n_timestamps)
+    mask = (start[:, None] <= j) & (j < end[:, None])
+    np.testing.assert_array_equal(mask, mask.T)
+
+
 @pytest.mark.parametrize(
     'params, error, err_msg',
     [

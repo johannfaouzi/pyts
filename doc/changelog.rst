@@ -7,6 +7,12 @@ Change Log
 Version 0.15.0
 --------------
 
+- Fix the bounds of :func:`pyts.metrics.itakura_parallelogram` and
+  :func:`pyts.metrics.sakoe_chiba_band`, which were rounded to two decimals:
+  cells close to the border of the region could be wrongly included or
+  excluded, so that DTW with the Itakura parallelogram could depend on the
+  order of the two time series (by Ranjan Sharma).
+
 - Fix NaN probabilities from
   :meth:`pyts.classification.LearningShapelets.predict_proba` with
   ``multi_class='ovr'`` when all the scores of a sample are very negative
