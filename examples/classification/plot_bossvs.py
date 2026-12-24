@@ -8,7 +8,7 @@ consisting of time series and their corresponding labels into a
 document-term matrix using tf-idf statistics. Each class is represented
 as a tfidf vector. For an unlabeled time series, the predicted label is
 the label of the tfidf vector giving the highest cosine similarity with
-the tf vector of the unlabeled time series.
+the (logarithmic) term frequencies of the unlabeled time series.
 It is implemented as :class:`pyts.classification.BOSSVS`.
 """
 
@@ -53,7 +53,6 @@ plt.xticks(
     np.vectorize(bossvs.vocabulary_.get)(np.arange(vocabulary_length)),
     fontsize=14,
 )
-plt.ylim((0, 7))
 plt.xlabel("Words", fontsize=14)
 plt.ylabel("tf-idf", fontsize=14)
 plt.title("tf-idf vector for each class (training set)", fontsize=15)
@@ -80,7 +79,7 @@ plt.ylabel("Cosine similarity", fontsize=14)
 plt.title(
     (
         "Cosine similarity between tf-idf vectors for each class\n"
-        "and tf vectors for each sample (test set)"
+        "and term frequencies for each sample (test set)"
     ),
     fontsize=15,
 )
