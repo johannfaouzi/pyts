@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from pyts.utils import segmentation
+from pyts.utils._utils import _integer_linspace
 
 
 @pytest.mark.parametrize(
@@ -79,6 +80,13 @@ def test_parameter_check(params, error, err_msg):
             [8, 14, 20],
             3,
         ),
+        # The windows do not cover the whole time series
+        (
+            {'ts_size': 20, 'window_size': 3, 'overlapping': True, 'n_segments': 4},
+            [0, 5, 11, 17],
+            [3, 8, 14, 20],
+            4,
+        ),
     ],
 )
 def test_accurate_results(params, start_desired, end_desired, size_desired):
@@ -87,3 +95,34 @@ def test_accurate_results(params, start_desired, end_desired, size_desired):
     np.testing.assert_array_equal(start_actual, start_desired)
     np.testing.assert_array_equal(end_actual, end_desired)
     np.testing.assert_equal(size_actual, size_desired)
+
+
+@pytest.mark.parametrize('overlapping', [False, True])
+def test_exact_bounds(overlapping):
+    """Test that the bounds are not affected by floating-point errors."""
+    for ts_size in range(2, 101):
+        for n_segments in range(1, ts_size + 1):
+            window_size = -(-ts_size // n_segments)
+            start, end, _ = segmentation(ts_size, window_size, overlapping, n_segments)
+            if overlapping:
+                overlap = n_segments * window_size - ts_size
+                start_desired = [
+                    i * window_size - i * overlap // max(n_segments - 1, 1)
+                    for i in range(n_segments)
+                ]
+                end_desired = [i + window_size for i in start_desired]
+            else:
+                bounds = [i * ts_size // n_segments for i in range(n_segments + 1)]
+                start_desired, end_desired = bounds[:-1], bounds[1:]
+            np.testing.assert_array_equal(start, start_desired)
+            np.testing.assert_array_equal(end, end_desired)
+
+
+def test_integer_linspace_arrays():
+    """Test that arrays give one row for each pair of start and stop."""
+    actual = _integer_linspace([0, 5, 7], [60, 65, 9], 23)
+    desired = [
+        [start + i * (stop - start) // 22 for i in range(23)]
+        for start, stop in [(0, 60), (5, 65), (7, 9)]
+    ]
+    np.testing.assert_array_equal(actual, desired)

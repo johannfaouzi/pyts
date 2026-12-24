@@ -14,7 +14,7 @@ from sklearn.base import BaseEstimator
 from sklearn.utils.validation import check_array
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _ceil_size, _windowed_view
+from pyts.utils._utils import _ceil_size, _integer_linspace, _windowed_view
 
 
 @njit(
@@ -97,7 +97,7 @@ class SingularSpectrumAnalysis(BaseEstimator, UnivariateTransformerMixin):
         The way the elementary matrices are grouped. If None, no grouping is
         performed. If an integer, it represents the number of groups and the
         bounds of the groups are computed using the resolved window size as
-        ``np.linspace(0, window_size, groups + 1).astype('int64')``.
+        ``np.arange(groups + 1) * window_size // groups``.
         If 'auto', then three groups are determined, containing trend,
         seasonal, and residual. If array-like, each element must be array-like
         and contain the indices for each group.
@@ -349,7 +349,7 @@ class SingularSpectrumAnalysis(BaseEstimator, UnivariateTransformerMixin):
                 for j, arr in enumerate((trend, season, resid)):
                     membership[i, j] = arr[i]
         elif isinstance(self.groups, (int, np.integer)):
-            grouping = np.linspace(0, window_size, self.groups + 1).astype('int64')
+            grouping = _integer_linspace(0, window_size, self.groups + 1)
             membership = np.zeros((n_samples, grouping_size, window_size))
             for i, (j, k) in enumerate(itertools.pairwise(grouping)):
                 membership[:, i, j:k] = 1.0
@@ -402,7 +402,7 @@ class SingularSpectrumAnalysis(BaseEstimator, UnivariateTransformerMixin):
                     "If 'groups' is an integer, it must be greater than or "
                     "equal to 1 and lower than or equal to 'window_size'."
                 )
-            grouping = np.linspace(0, window_size, self.groups + 1).astype('int64')
+            grouping = _integer_linspace(0, window_size, self.groups + 1)
             grouping_size = len(grouping) - 1
         else:
             # The TypeError check above guarantees 'groups' is None, 'auto',
