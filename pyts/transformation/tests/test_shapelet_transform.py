@@ -463,3 +463,21 @@ def test_anova_ignores_constant_shapelets():
     assert np.all(np.isfinite(shapelet.scores_))
     assert np.all(shapelet.scores_ > 0)
     assert np.all(shapelet.transform(X_bump).std(axis=0) > 0)
+
+
+@pytest.mark.parametrize('criterion', ['mutual_info', 'anova'])
+@pytest.mark.parametrize('window_sizes', [[4, 6], 'auto'])
+def test_results_do_not_depend_on_n_jobs(criterion, window_sizes):
+    """The results only depend on 'random_state'."""
+    rng = np.random.RandomState(0)
+    X_rand, y_rand = rng.randn(12, 10), np.arange(12) % 2
+    params = {
+        'n_shapelets': 5,
+        'criterion': criterion,
+        'window_sizes': window_sizes,
+        'random_state': 0,
+    }
+    expected = ShapeletTransform(**params, n_jobs=1).fit(X_rand, y_rand)
+    actual = ShapeletTransform(**params, n_jobs=2).fit(X_rand, y_rand)
+    np.testing.assert_array_equal(actual.indices_, expected.indices_)
+    np.testing.assert_array_equal(actual.scores_, expected.scores_)

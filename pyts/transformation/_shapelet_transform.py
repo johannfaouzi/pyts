@@ -737,7 +737,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
         window_steps: npt.NDArray[np.int64],
         remove_similar: bool,
         i: int,
-        rng: np.random.RandomState,
+        seed: int | None,
     ) -> tuple[
         npt.NDArray[np.float64],
         npt.NDArray[np.float64],
@@ -757,7 +757,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
 
         if self.criterion == 'mutual_info':
             scores = mutual_info_classif(
-                X_dist, y, discrete_features=False, random_state=rng
+                X_dist, y, discrete_features=False, random_state=seed
             )
         else:
             # A shapelet whose distance is the same for every sample gets an
@@ -818,6 +818,15 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
         """Fit all the time series"""
         n_samples, n_timestamps = X.shape
 
+        # Each time series has its own seed, drawn before the parallel loop:
+        # workers given ``rng`` itself would use copies of it, so the results
+        # would depend on ``n_jobs``. ANOVA is deterministic.
+        seeds: list[int | None]
+        if self.criterion == 'mutual_info':
+            seeds = rng.randint(np.iinfo(np.int32).max, size=n_samples).tolist()
+        else:
+            seeds = [None] * n_samples
+
         # joblib memory-maps large arrays as read-only for the workers by default,
         # and the compiled functions need writeable arrays (copy-on-write here).
         res = Parallel(n_jobs=n_jobs, verbose=self.verbose, mmap_mode='c')(
@@ -831,7 +840,7 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
                 window_steps,
                 remove_similar,
                 i,
-                rng,
+                seeds[i],
             )
             for i in range(n_samples)
         )

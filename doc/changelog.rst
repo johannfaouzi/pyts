@@ -64,6 +64,11 @@ Version 0.15.0
   ``0`` and ``1`` are not accepted anymore. This was first done for
   ``numerosity_reduction`` (by Mohamed Tamer).
 
+- Fix :class:`pyts.transformation.ShapeletTransform` with
+  ``criterion='mutual_info'``: with a fixed ``random_state``, the results
+  depended on ``n_jobs``. The selected shapelets may differ from the previous
+  versions for a given ``random_state``.
+
 - Raise a clear error in :func:`pyts.datasets.make_cylinder_bell_funnel` for
   negative ``weights`` (by Mohamed Tamer).
 
