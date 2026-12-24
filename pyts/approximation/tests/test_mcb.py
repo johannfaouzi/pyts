@@ -169,7 +169,7 @@ def test_quantiles_are_checked_within_timestamps(X, n_bins):
     )
     mcb = MultipleCoefficientBinning(n_bins=n_bins, alphabet='ordinal')
     actual = mcb.fit_transform(X)
-    np.testing.assert_array_equal(mcb.bin_edges_, expected_edges)
+    np.testing.assert_allclose(mcb.bin_edges_, expected_edges)
     np.testing.assert_array_equal(actual, expected)
 
 
@@ -347,3 +347,11 @@ def test_entropy_bins_are_midpoints():
     y_mid = np.array([0, 0, 0, 1, 1, 1])
     mcb = MultipleCoefficientBinning(n_bins=2, strategy='entropy').fit(X_mid, y_mid)
     np.testing.assert_allclose(mcb.bin_edges_, [[6.0]])
+
+
+def test_quantile_edges_equal_to_values():
+    """A value that is equal to a quantile is always in the lower bin."""
+    X = np.arange(10.0)[:, None]
+    mcb = MultipleCoefficientBinning(n_bins=9, strategy='quantile', alphabet='ordinal')
+    expected = [0, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+    np.testing.assert_array_equal(mcb.fit_transform(X)[:, 0], expected)

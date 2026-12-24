@@ -15,7 +15,7 @@ from sklearn.utils.multiclass import check_classification_targets
 from sklearn.utils.validation import check_array, check_is_fitted, check_X_y
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _as_writeable, _check_writeable_array
+from pyts.utils._utils import _as_writeable, _check_writeable_array, _quantile_edges
 
 
 @njit(
@@ -258,9 +258,7 @@ class MultipleCoefficientBinning(BaseEstimator, UnivariateTransformerMixin):
                 timestamp_min, timestamp_max, n_timestamps, n_bins
             )
         elif strategy == 'quantile':
-            bins_edges = np.percentile(
-                X, np.linspace(0, 100, self.n_bins + 1)[1:-1], axis=0
-            ).T
+            bins_edges = _quantile_edges(X.T, self.n_bins)
             if np.any(np.diff(bins_edges, axis=1) == 0):
                 raise ValueError(
                     "At least two consecutive quantiles are equal. "

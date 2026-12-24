@@ -212,3 +212,15 @@ def test_kmeans_warning_smaller_n_bins():
     with pytest.warns(UserWarning, match='Some k-means centers are equal'):
         arr_actual = discretizer.transform(X_const)
     np.testing.assert_array_equal(arr_actual, [[0, 0, 0, 0], [0, 1, 1, 2]])
+
+
+@pytest.mark.parametrize('n_bins', range(2, 27))
+def test_quantile_edges_equal_to_values(n_bins):
+    """A value that is equal to a quantile is always in the lower bin."""
+    discretizer = KBinsDiscretizer(n_bins=n_bins, strategy='quantile')
+    for n_steps in range(n_bins, 10 * n_bins):
+        idx = np.arange(n_steps + 1)
+        # Bin k contains the ranks in (k * n_steps / n_bins, ...]
+        expected = np.maximum(-(-idx * n_bins // n_steps) - 1, 0)
+        actual = discretizer.transform(idx[None, :].astype('float64'))
+        np.testing.assert_array_equal(actual, [expected])
