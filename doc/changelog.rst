@@ -7,6 +7,12 @@ Change Log
 Version 0.15.0
 --------------
 
+- Fix predictions and class probabilities from
+  :class:`pyts.classification.KNeighborsClassifier` with
+  ``metric='dtw_multiscale'`` or ``metric='dtw_fast'`` when passing the same
+  array to ``fit`` and ``predict`` or ``predict_proba``. These approximate
+  DTW distances were incorrectly treated as symmetric (by Egbertjing).
+
 - Fix incorrect distances, including NaN, in
   :class:`pyts.image.RecurrencePlot` with int64 input: squared trajectory
   differences could overflow for ``dimension > 1``, as could differences
