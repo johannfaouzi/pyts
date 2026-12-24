@@ -599,6 +599,24 @@ def lower_bound_keogh(
     return np.sqrt(squared_lb_keogh)
 
 
+def _transpose_region(
+    region: npt.NDArray[np.int64], n_timestamps: int
+) -> npt.NDArray[np.int64]:
+    """Swap the roles of both time series in a constraint region.
+
+    If the valid cells of a timestamp are not contiguous, or if there are none,
+    the smallest interval that contains them, or all the timestamps, are used:
+    a wider region still gives a valid lower bound.
+    """
+    start = np.zeros(n_timestamps, dtype=np.int64)
+    end = np.full(n_timestamps, n_timestamps, dtype=np.int64)
+    for j in range(n_timestamps):
+        idx = np.flatnonzero((region[0] <= j) & (j < region[1]))
+        if idx.size > 0:
+            start[j], end[j] = idx[0], idx[-1] + 1
+    return np.asarray([start, end])
+
+
 def lower_bound_improved(
     X_train: npt.ArrayLike, X_test: npt.ArrayLike, region: npt.ArrayLike
 ) -> npt.NDArray[np.float64]:
@@ -674,7 +692,10 @@ def lower_bound_improved(
         X_train,
         lower_train,
         upper_train,
-        region_arr,
+        # The region gives the timestamps of the training series that match
+        # each timestamp of the test series, while the second term needs the
+        # opposite.
+        _transpose_region(region_arr, n_timestamps),
         n_samples_test,
         n_samples_train,
         n_timestamps,

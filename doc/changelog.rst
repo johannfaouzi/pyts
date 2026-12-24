@@ -12,6 +12,8 @@ Version 0.15.0
   ``metric='dtw_multiscale'`` or ``metric='dtw_fast'`` when passing the same
   array to ``fit`` and ``predict`` or ``predict_proba``. These approximate
   DTW distances were incorrectly treated as symmetric (by Egbertjing).
+  The same bug is fixed for the other DTW metrics with an asymmetric ``dist``
+  function or region.
 
 - Fix incorrect distances, including NaN, in
   :class:`pyts.image.RecurrencePlot` with int64 input: squared trajectory
@@ -40,6 +42,9 @@ Version 0.15.0
   :class:`pyts.classification.KNeighborsClassifier` with ``metric='boss'``
   when passing the same array to ``fit`` and ``predict`` or ``predict_proba``.
   The BOSS distance was incorrectly treated as symmetric (by Abitamim Bharmal).
+
+- Fix :func:`pyts.metrics.lower_bound_improved` for asymmetric regions: the
+  values could be greater than the DTW distances.
 
 - Accept read-only input data and array parameters in the estimators and
   functions that call compiled code: they raised ``TypeError: No matching

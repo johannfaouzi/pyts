@@ -138,6 +138,15 @@ class KNeighborsClassifier(UnivariateClassifierMixin, BaseEstimator):
         self._le = LabelEncoder().fit(y)
         self.classes_ = self._le.classes_
 
+        if isinstance(self.metric, str) and self.metric.startswith(('dtw', 'boss')):
+            # scikit-learn assumes that callable metrics are symmetric and
+            # mirrors the distances when the training array is also the query.
+            # BOSS is asymmetric, and so is DTW with an asymmetric ``dist``
+            # function, with an asymmetric region, or with a region that
+            # depends on ties between paths ('multiscale' and 'fast'). A
+            # distinct view prevents this.
+            X = X.view()
+
         if self.metric == 'dtw':
             self._clf = SklearnKNN(
                 n_neighbors=self.n_neighbors,
@@ -195,11 +204,6 @@ class KNeighborsClassifier(UnivariateClassifierMixin, BaseEstimator):
             )
 
         elif self.metric == 'dtw_multiscale':
-            # The constraint region depends on which optimal path is kept
-            # among ties at the lower resolution, which makes this distance
-            # asymmetric. A distinct view prevents scikit-learn from mirroring
-            # distances when the training array is also the query.
-            X = X.view()
             self._clf = SklearnKNN(
                 n_neighbors=self.n_neighbors,
                 weights=self.weights,
@@ -210,8 +214,6 @@ class KNeighborsClassifier(UnivariateClassifierMixin, BaseEstimator):
             )
 
         elif self.metric == 'dtw_fast':
-            # Asymmetric for the same reason as 'dtw_multiscale'.
-            X = X.view()
             self._clf = SklearnKNN(
                 n_neighbors=self.n_neighbors,
                 weights=self.weights,
@@ -222,9 +224,6 @@ class KNeighborsClassifier(UnivariateClassifierMixin, BaseEstimator):
             )
 
         elif self.metric == 'boss':
-            # BOSS is asymmetric. A distinct view prevents scikit-learn from
-            # mirroring distances when the training array is also the query.
-            X = X.view()
             self._clf = SklearnKNN(
                 n_neighbors=self.n_neighbors,
                 weights=self.weights,

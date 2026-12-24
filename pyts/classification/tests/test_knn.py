@@ -159,3 +159,38 @@ def test_parameters_match_scikit_learn():
     clf = KNeighborsClassifier(n_neighbors=3, leaf_size=10, p=1, n_jobs=2)
     assert sklearn_params <= set(clf.get_params())
     assert clone(clf).get_params() == clf.get_params()
+
+
+@njit
+def asymmetric_distance(x, y):
+    return max(x - y, 0.0) + 0.5 * max(y - x, 0.0)
+
+
+@pytest.mark.parametrize(
+    'metric',
+    [
+        'dtw',
+        'dtw_classic',
+        'dtw_sakoechiba',
+        'dtw_itakura',
+        'dtw_multiscale',
+        'dtw_fast',
+    ],
+)
+def test_asymmetric_dist_on_training_data(metric):
+    """The predictions for the training array and for a copy are equal."""
+    X = np.random.RandomState(0).randn(10, 12)
+    clf = KNeighborsClassifier(
+        n_neighbors=3, metric=metric, metric_params={'dist': asymmetric_distance}
+    ).fit(X, np.arange(10) % 2)
+    np.testing.assert_array_equal(clf.predict_proba(X), clf.predict_proba(X.copy()))
+
+
+def test_asymmetric_region_on_training_data():
+    """The same as above for ``metric='dtw'`` with an asymmetric region."""
+    X = np.random.RandomState(0).randn(10, 12)
+    region = [np.maximum(np.arange(12) - 4, 0), np.arange(12) + 1]
+    params = {'method': 'region', 'options': {'region': region}}
+    clf = KNeighborsClassifier(n_neighbors=3, metric='dtw', metric_params=params)
+    clf.fit(X, np.arange(10) % 2)
+    np.testing.assert_array_equal(clf.predict_proba(X), clf.predict_proba(X.copy()))

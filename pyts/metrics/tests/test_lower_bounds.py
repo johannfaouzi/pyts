@@ -300,3 +300,29 @@ def test_lower_bounds_inequalities():
     np.testing.assert_array_less(lb_keogh, X_dtw_window + EPS)
     np.testing.assert_array_less(lb_improved, X_dtw_window + EPS)
     np.testing.assert_array_less(lb_keogh, lb_improved + EPS)
+
+
+@pytest.mark.parametrize(
+    'region',
+    [
+        [np.maximum(np.arange(16) - 4, 0), np.arange(16) + 1],
+        [np.arange(16), np.minimum(np.arange(16) + 5, 16)],
+        # The valid cells of some columns are not contiguous.
+        [np.r_[0, 0, 0, 2, np.zeros(12)], np.r_[1, 16, 2, np.full(13, 16)]],
+    ],
+)
+def test_lower_bounds_asymmetric_region(region):
+    """The lower bounds never exceed the DTW distance."""
+    region = np.asarray(region, dtype=np.int64)
+    rng = np.random.RandomState(0)
+    X_train = rng.randn(20, 16).cumsum(axis=1)
+    X_test = rng.randn(20, 16).cumsum(axis=1)
+    X_dtw = [
+        [dtw(x, y, method='region', options={'region': region}) for y in X_train]
+        for x in X_test
+    ]
+    X_dtw = np.asarray(X_dtw) * (1 + 1e-9)
+    keogh = lower_bound_keogh(X_train, X_test, region)
+    improved = lower_bound_improved(X_train, X_test, region)
+    assert np.all(keogh <= improved)
+    assert np.all(improved <= X_dtw)
