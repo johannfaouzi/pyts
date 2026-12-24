@@ -82,6 +82,21 @@ def _ceil_sizes(values: npt.NDArray[np.float64]) -> npt.NDArray[np.int64]:
     return np.ceil(np.round(values, 9)).astype('int64')
 
 
+def _integer_linspace(start: Any, stop: Any, num: int) -> npt.NDArray[np.int64]:
+    """Return ``num`` evenly spaced numbers from start to stop, rounded down.
+
+    ``np.linspace(start, stop, num).astype('int64')`` is not exact: a value that
+    should be an integer may be slightly lower in floating point (such as
+    ``29.999999999999996``) and is then rounded down to the previous integer.
+    ``start`` and ``stop`` must be integers or arrays of integers with
+    ``start <= stop``. For arrays, the numbers are along the last axis.
+    """
+    start = np.expand_dims(np.asarray(start, dtype=np.int64), -1)
+    stop = np.expand_dims(np.asarray(stop, dtype=np.int64), -1)
+    steps = np.arange(num, dtype=np.int64)
+    return start + (stop - start) * steps // max(num - 1, 1)
+
+
 def segmentation(
     ts_size: int,
     window_size: int,
@@ -170,15 +185,18 @@ def segmentation(
         n_segments = quotient if remainder == 0 else quotient + 1
 
     if not overlapping:
-        bounds = np.linspace(0, ts_size, n_segments + 1).astype('int64')
+        bounds = _integer_linspace(0, ts_size, n_segments + 1)
         start = bounds[:-1]
         end = bounds[1:]
         size = start.size
         return start, end, size
     else:
         n_overlapping = (n_segments * window_size) - ts_size
-        n_overlaps = n_segments - 1
-        overlaps = np.linspace(0, n_overlapping, n_overlaps + 1).astype('int64')
+        # The overlaps are negative if the windows are too short to cover the
+        # whole time series.
+        overlaps = np.sign(n_overlapping) * _integer_linspace(
+            0, abs(n_overlapping), n_segments
+        )
         bounds = np.arange(0, (n_segments + 1) * window_size, window_size)
         start = bounds[:-1] - overlaps
         end = bounds[1:] - overlaps
