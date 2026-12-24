@@ -14,7 +14,7 @@ from scipy.stats import norm
 from sklearn.base import BaseEstimator
 
 from pyts._base import UnivariateTransformerMixin
-from pyts.utils._utils import _check_bools, _check_writeable_array
+from pyts.utils._utils import _check_bools, _check_writeable_array, _quantile_edges
 
 
 @njit(
@@ -329,9 +329,7 @@ class KBinsDiscretizer(BaseEstimator, UnivariateTransformerMixin):
                     bin_edges_, n_samples, lengths, max_length
                 )
         else:
-            bin_edges = np.percentile(
-                X, np.linspace(0, 100, self.n_bins + 1)[1:-1], axis=1
-            ).T
+            bin_edges = _quantile_edges(X, self.n_bins)
             mask = np.c_[
                 bin_edges[:, :-1] != bin_edges[:, 1:],
                 np.full((n_samples, 1), True),

@@ -58,6 +58,10 @@ Version 0.15.0
   :class:`pyts.transformation.ROCKET` failed in a ``FeatureUnion`` with
   ``n_jobs=2`` (by Mark Colley).
 
+- Fix the quantile bins of :class:`pyts.preprocessing.KBinsDiscretizer` and
+  :class:`pyts.approximation.MultipleCoefficientBinning`: values equal to a
+  quantile could be in the wrong bin because of floating-point errors.
+
 - Raise a ``TypeError`` when a boolean parameter is not a boolean (``bool``
   or ``numpy.bool_``), as scikit-learn does: any value was used as a
   boolean, so that the string ``'False'`` meant ``True``. Integers such as

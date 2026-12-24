@@ -97,6 +97,22 @@ def _integer_linspace(start: Any, stop: Any, num: int) -> npt.NDArray[np.int64]:
     return start + (stop - start) * steps // max(num - 1, 1)
 
 
+def _quantile_edges(X: npt.NDArray[np.float64], n_bins: int) -> npt.NDArray[np.float64]:
+    """Return the quantiles that split each row of X into bins.
+
+    The quantiles are computed with linear interpolation, as in
+    ``np.percentile``, but their positions are computed with integers: a quantile
+    that is a value of X is exactly this value. With a rounding error, this value
+    would be on the wrong side of the edge.
+    """
+    X_sorted = np.sort(X, axis=1)
+    last = X.shape[1] - 1
+    idx, remainder = np.divmod(np.arange(1, n_bins) * last, n_bins)
+    lower = X_sorted[:, idx]
+    upper = X_sorted[:, np.minimum(idx + 1, last)]
+    return lower + (upper - lower) * (remainder / n_bins)
+
+
 def segmentation(
     ts_size: int,
     window_size: int,
