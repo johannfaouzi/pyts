@@ -506,14 +506,10 @@ def _dtw_region(
         for each column.
 
     """
-    x, y, precomputed_cost, _n_timestamps_1, _n_timestamps_2 = _check_input_dtw(
+    x, y, precomputed_cost, n_timestamps_1, n_timestamps_2 = _check_input_dtw(
         x, y, precomputed_cost, dist, method="region"
     )
-    region = (
-        cast(npt.NDArray[np.int64], _check_writeable_array(region, dtype=np.int64))
-        if region is not None
-        else None
-    )
+    region = _check_dtw_region(n_timestamps_1, n_timestamps_2, region)
     cost_mat = _input_to_cost(x, y, dist, precomputed_cost, region=region)
     acc_cost_mat = accumulated_cost_matrix(cost_mat, region)
     dtw_dist = acc_cost_mat[-1, -1]
@@ -1058,8 +1054,24 @@ def _fast_region(
     return region
 
 
+def _check_region_bounds(region: npt.NDArray[np.int64], n_timestamps: int) -> None:
+    """Check that the region only contains valid cells.
+
+    The compiled functions do not check the indices, so invalid bounds would
+    read and write memory outside the arrays.
+    """
+    start, end = region
+    if not (np.all(0 <= start) and np.all(start < end) and np.all(end <= n_timestamps)):
+        raise ValueError(
+            "The bounds in 'region' must satisfy "
+            f"0 <= region[0] < region[1] <= {n_timestamps}."
+        )
+
+
 def _check_dtw_region(
-    n_timestamps_1: int, region: npt.ArrayLike | None = None
+    n_timestamps_1: int,
+    n_timestamps_2: int,
+    region: npt.ArrayLike | None = None,
 ) -> npt.NDArray[np.int64] | None:
     """Check the constraint region provided with ``method='region'``.
 
@@ -1077,6 +1089,7 @@ def _check_dtw_region(
             "The shape of 'region' must be equal to (2, n_timestamps_1) "
             f"(got {region.shape})."
         )
+    _check_region_bounds(region, n_timestamps_2)
     return region
 
 
@@ -1098,7 +1111,7 @@ def _compute_region(
     elif method == 'itakura':
         region = itakura_parallelogram(n_timestamps_1, n_timestamps_2, **options)
     elif method == 'region':
-        region = _check_dtw_region(n_timestamps_1, **options)
+        region = _check_dtw_region(n_timestamps_1, n_timestamps_2, **options)
     elif method == 'multiscale':
         # 'multiscale' is incompatible with dist == 'precomputed', so
         # _check_input_dtw (called before this) always returns real x/y.

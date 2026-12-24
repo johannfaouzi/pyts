@@ -11,6 +11,7 @@ import numpy.typing as npt
 from numba import njit, prange
 from sklearn.utils import check_array
 
+from pyts.metrics._dtw import _check_region_bounds
 from pyts.utils._utils import _check_writeable_array
 
 
@@ -275,6 +276,12 @@ def _warping_envelope(
     n_dims = X.ndim
     if n_dims not in (2, 3):
         raise ValueError("X must be a two- or three-dimensional.")
+    if region.shape != (2, X.shape[-1]):
+        raise ValueError(
+            "The shape of 'region' must be equal to (2, n_timestamps) "
+            f"(got {region.shape})."
+        )
+    _check_region_bounds(region, X.shape[-1])
     if n_dims == 2:
         n_samples, n_timestamps = X.shape
         lower, upper = _warping_envelope_2d(X, n_samples, n_timestamps, region)

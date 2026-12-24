@@ -22,7 +22,9 @@ from pyts.approximation import (
     MultipleCoefficientBinning,
     PiecewiseAggregateApproximation,
 )
+from pyts.bag_of_words import BagOfWords
 from pyts.classification import (
+    SAXVSM,
     TSBF,
     KNeighborsClassifier,
     LearningShapelets,
@@ -30,7 +32,7 @@ from pyts.classification import (
 )
 from pyts.metrics import itakura_parallelogram, sakoe_chiba_band
 from pyts.multivariate.classification import MultivariateClassifier
-from pyts.transformation import ROCKET, ShapeletTransform
+from pyts.transformation import ROCKET, BagOfPatterns, ShapeletTransform
 
 MODULES = [
     'approximation',
@@ -334,3 +336,15 @@ def test_read_only_region():
     ]
     for function in functions:
         np.testing.assert_array_equal(function(region), function(region.copy()))
+
+
+@pytest.mark.parametrize('strategy', ['uniform', 'quantile', 'normal', 'kmeans'])
+@pytest.mark.parametrize('estimator_class', [BagOfWords, BagOfPatterns, SAXVSM])
+def test_flat_windows_of_read_only_arrays(estimator_class, strategy):
+    """Windows below ``threshold_std`` are binned in a separate code path."""
+    X = X_UNI.copy()
+    X[:, :10] = 0.0
+    params = {'window_size': 6, 'word_size': 3, 'strategy': strategy}
+    expected = _results(estimator_class(**params), X)
+    actual = _results(estimator_class(**params), _read_only(X))
+    np.testing.assert_array_equal(actual, expected)
