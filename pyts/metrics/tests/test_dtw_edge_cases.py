@@ -7,7 +7,15 @@ import re
 import numpy as np
 import pytest
 
-from pyts.metrics import dtw, itakura_parallelogram, sakoe_chiba_band, show_options
+from pyts.classification import KNeighborsClassifier
+from pyts.metrics import (
+    dtw,
+    itakura_parallelogram,
+    lower_bound_improved,
+    lower_bound_keogh,
+    sakoe_chiba_band,
+    show_options,
+)
 from pyts.metrics._dtw import _dtw_region
 
 
@@ -207,3 +215,38 @@ def test_multiscale_resolution_down_to_one_point(
     assert np.isfinite(actual) and actual >= classic - 1e-12
     if resolution >= max(n_timestamps_1, n_timestamps_2):
         np.testing.assert_allclose(actual, classic)
+
+
+@pytest.mark.parametrize(
+    'region',
+    [
+        [[0, 0, 0], [3, 3, 4]],
+        [[-1, 0, 0], [3, 3, 3]],
+        [[0, 1, 0], [3, 1, 3]],
+        [[0, 2, 0], [3, 1, 3]],
+    ],
+)
+def test_invalid_region_bounds(region):
+    """Regions with cells outside the time series are rejected."""
+    x, y = np.arange(3.0), np.arange(3.0)[::-1]
+    msg = re.escape('0 <= region[0] < region[1] <= 3')
+    with pytest.raises(ValueError, match=msg):
+        dtw(x, y, method='region', options={'region': region})
+    with pytest.raises(ValueError, match=msg):
+        clf = KNeighborsClassifier(
+            n_neighbors=1,
+            metric='dtw',
+            metric_params={'method': 'region', 'options': {'region': region}},
+        )
+        clf.fit([x, y], [0, 1]).predict([y])
+    for bound in (lower_bound_keogh, lower_bound_improved):
+        with pytest.raises(ValueError, match=msg):
+            bound([x], [y], region)
+
+
+@pytest.mark.parametrize('bound', [lower_bound_keogh, lower_bound_improved])
+def test_invalid_region_shape(bound):
+    """The region must have one column per timestamp."""
+    msg = re.escape("The shape of 'region' must be equal to (2, n_timestamps)")
+    with pytest.raises(ValueError, match=msg):
+        bound([[0, 1, 2]], [[2, 1, 0]], [[0, 0], [2, 3]])

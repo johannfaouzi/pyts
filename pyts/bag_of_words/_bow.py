@@ -18,7 +18,12 @@ from pyts.approximation import (
 )
 from pyts.preprocessing import KBinsDiscretizer, StandardScaler
 from pyts.preprocessing._discretizer import _digitize
-from pyts.utils._utils import _ceil_size, _check_bools, _windowed_view
+from pyts.utils._utils import (
+    _ceil_size,
+    _check_bools,
+    _check_writeable_array,
+    _windowed_view,
+)
 
 
 class WordExtractor(BaseEstimator, UnivariateTransformerMixin):
@@ -331,7 +336,7 @@ class BagOfWords(BaseEstimator, TransformerMixin):
             overlapping=self.overlapping,
             raise_warning=self.raise_warning,
         )
-        X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
+        X = cast(npt.NDArray[np.float64], _check_writeable_array(X, dtype=np.float64))
         n_samples, n_timestamps = X.shape
         window_size, word_size, window_step, alphabet = self._check_params(n_timestamps)
         n_windows = (n_timestamps - window_size + window_step) // window_step

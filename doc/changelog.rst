@@ -50,6 +50,12 @@ Version 0.15.0
   :class:`pyts.classification.LearningShapelets` failed with ``n_jobs=2`` for
   such data (by Mark Colley).
 
+- Raise a ``ValueError`` when the bounds in ``region`` are outside the time
+  series in :func:`pyts.metrics.dtw` (``method='region'``),
+  :func:`pyts.metrics.lower_bound_keogh` and
+  :func:`pyts.metrics.lower_bound_improved`: invalid memory was accessed,
+  which could crash Python.
+
 - Accept read-only fitted attributes in the estimators that give them to
   compiled code: ``transform`` and ``predict`` raised ``TypeError: No matching
   definition for argument type(s)`` after ``joblib.load`` with
