@@ -87,6 +87,12 @@ Version 0.15.0
 - Raise a clear error in :func:`pyts.datasets.make_cylinder_bell_funnel` for
   negative ``weights`` (by Mohamed Tamer).
 
+- Fix the class counts of :func:`pyts.datasets.make_cylinder_bell_funnel`:
+  because of floating-point errors, a class could have one sample too few and
+  another class one too many. For example, ``n_samples=10`` with
+  ``weights=[0.8, 0.1]`` gave 9, 1 and 0 samples. The datasets for such
+  ``weights`` change for a given ``random_state`` (by Mark Colley).
+
 - Add the ``'kmeans'`` strategy to
   :class:`pyts.preprocessing.KBinsDiscretizer` and the estimators that
   use it (by Mohamed Tamer).

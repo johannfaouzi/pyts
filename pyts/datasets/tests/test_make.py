@@ -70,6 +70,9 @@ def test_parameter_check_make_cylinder_bell_funnel(params, error, err_msg):
         # distributed over the classes in turn.
         ({'n_samples': 30, 'weights': (0.1, 0.1, 0.1)}, [10, 10, 10]),
         ({'n_samples': 10, 'weights': (0.5, 0.2, 0.1)}, [6, 3, 1]),
+        # Floating-point errors: 1 - 0.9 < 0.1 and 100 * 0.29 < 29.
+        ({'n_samples': 10, 'weights': (0.8, 0.1)}, [8, 1, 1]),
+        ({'n_samples': 100, 'weights': (0.5, 0.29, 0.21)}, [50, 29, 21]),
     ],
 )
 def test_class_balance_make_cylinder_bell_funnel(params, class_balance_desired):

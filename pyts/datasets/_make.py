@@ -144,7 +144,8 @@ def make_cylinder_bell_funnel(
             weights = np.append(weights, 1.0 - sum(weights))
     rng = check_random_state(random_state)
 
-    n_samples_per_class = [int(n_samples * weights[k]) for k in range(3)]
+    # Rounding first prevents floating-point errors, e.g. 100 * 0.29 < 29.
+    n_samples_per_class = [int(np.round(n_samples * weights[k], 9)) for k in range(3)]
     # Distribute the samples lost by rounding down over the classes in turn
     # (there can be more than 3 if the weights sum to less than 1).
     for i in range(n_samples - sum(n_samples_per_class)):
