@@ -257,16 +257,16 @@ def test_flatten():
 
 
 @pytest.mark.parametrize(
-    'n_timestamps, image_size', [(64, 4), (65, 4), (65, 1), (65, 63)]
+    'n_timestamps, image_size', [(64, 4), (65, 4), (65, 1), (65, 63), (64, 64)]
 )
+@pytest.mark.parametrize('n_bins', [4, 16])
 @pytest.mark.parametrize('overlapping', [False, True])
 @pytest.mark.parametrize('strategy', ['uniform', 'quantile', 'normal'])
 def test_aggregation_matches_full_field(
-    n_timestamps, image_size, overlapping, strategy
+    n_timestamps, image_size, n_bins, overlapping, strategy
 ):
     rng = np.random.default_rng(20)
     X = np.vstack([rng.normal(size=n_timestamps), np.linspace(-2, 2, n_timestamps)])
-    n_bins = 4
     X_binned = KBinsDiscretizer(n_bins=n_bins, strategy=strategy).fit_transform(X)
     window_size, remainder = divmod(n_timestamps, image_size)
     if remainder:
