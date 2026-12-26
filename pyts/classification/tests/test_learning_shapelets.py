@@ -995,6 +995,46 @@ def test_single_sample(X, y, params):
     np.testing.assert_array_equal(y_pred, clf.predict(X)[:1])
 
 
+@pytest.mark.filterwarnings("ignore:Maximum number of iterations")
+@pytest.mark.parametrize(
+    'X, y, multi_class, n_tasks',
+    [
+        (X_bin, y_bin, 'multinomial', 1),
+        (X_multi, y_multi, 'multinomial', 1),
+        (X_multi, y_multi, 'ovr', 4),
+        (X_multi, y_multi, 'ovo', 6),
+    ],
+)
+def test_single_shapelet_keeps_shapelet_axis(X, y, multi_class, n_tasks):
+    """A single shapelet length/count keeps object ``shapelets_`` and 2D ``coef_``."""
+    base = CrossEntropyLearningShapelets(
+        n_shapelets_per_size=1,
+        min_shapelet_length=2,
+        shapelet_scale=1,
+        max_iter=0,
+        random_state=0,
+    ).fit(X, y)
+    assert base.shapelets_.shape == (1,)
+    assert base.shapelets_[0].shape == (2,)
+
+    clf = LearningShapelets(
+        n_shapelets_per_size=1,
+        min_shapelet_length=2,
+        shapelet_scale=1,
+        multi_class=multi_class,
+        max_iter=0,
+        random_state=0,
+    ).fit(X, y)
+    n_classes = len(clf.classes_) if len(clf.classes_) > 2 else 1
+    expected_rows = (
+        n_classes if clf._multi_class in ('binary', 'multinomial') else n_tasks
+    )
+    assert clf.shapelets_.shape == (n_tasks, 1)
+    assert clf.coef_.shape == (expected_rows, 1)
+    assert clf.intercept_.shape == (expected_rows,)
+    assert clf.n_iter_.shape == (n_tasks,)
+
+
 def test_ovr_probabilities_for_large_negative_scores(monkeypatch):
     """Normalize sigmoid scores even when every sigmoid rounds to zero."""
     clf = LearningShapelets(multi_class='ovr')

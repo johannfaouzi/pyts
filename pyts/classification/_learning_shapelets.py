@@ -897,10 +897,11 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
         # Save results in attributes
         self._shapelets = shapelets
         self._lengths = lengths
-        self.shapelets_ = [list(shapelet) for shapelet in shapelets]
-        self.shapelets_ = np.asarray(
-            list(chain.from_iterable(self.shapelets_)), dtype='object'
-        )
+        shapelets_flat = list(chain.from_iterable(shapelets))
+        shapelets_obj = np.empty(len(shapelets_flat), dtype='object')
+        for idx, shapelet in enumerate(shapelets_flat):
+            shapelets_obj[idx] = shapelet
+        self.shapelets_ = shapelets_obj
         if n_classes == 2:
             if self.fit_intercept:
                 self.intercept_ = np.array([weights[0]])
@@ -1417,9 +1418,11 @@ class LearningShapelets(UnivariateClassifierMixin, BaseEstimator):
             )
             self._estimators = estimators
             self.shapelets_ = np.array([est.shapelets_ for est in estimators])
-            self.coef_ = np.squeeze(np.asarray([est.coef_ for est in estimators]))
+            self.coef_ = np.squeeze(
+                np.asarray([est.coef_ for est in estimators]), axis=1
+            )
             self.intercept_ = np.squeeze(
-                np.array([est.intercept_ for est in estimators])
+                np.array([est.intercept_ for est in estimators]), axis=1
             )
             self.n_iter_ = np.array([est.n_iter_ for est in estimators])
         else:
