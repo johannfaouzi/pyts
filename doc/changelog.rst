@@ -7,6 +7,10 @@ Change Log
 Version 0.15.0
 --------------
 
+- Speed up :class:`pyts.image.MarkovTransitionField`, in particular
+  when ``image_size`` is much smaller than the number of timestamps
+  (by Sabari Vadivelan S).
+
 - Fix predictions and class probabilities from
   :class:`pyts.classification.KNeighborsClassifier` with
   ``metric='dtw_multiscale'`` or ``metric='dtw_fast'`` when passing the same
