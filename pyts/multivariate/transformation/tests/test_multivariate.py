@@ -4,10 +4,11 @@
 # License: BSD-3-Clause
 
 import re
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
-from scipy.sparse import coo_array, csc_matrix, csr_matrix
+from scipy.sparse import coo_array, csc_matrix, csr_array, csr_matrix
 from sklearn.preprocessing import FunctionTransformer
 
 from pyts.classification import SAXVSM
@@ -161,17 +162,21 @@ def test_ndim(params, ndim_desired):
 
 
 @pytest.mark.parametrize('flatten', [True, False])
-def test_all_sparse_outputs(flatten, monkeypatch):
+@pytest.mark.parametrize(
+    'estimator',
+    [
+        [FunctionTransformer(fmt) for fmt in (csc_matrix, coo_array, csr_matrix)],
+        FunctionTransformer(csr_array),
+    ],
+    ids=['mixed-formats', 'csr-arrays'],
+)
+def test_all_sparse_outputs(flatten, estimator, monkeypatch):
     """Stack sparse matrices and arrays in feature order without densifying."""
-
-    def fail_toarray(*args, **kwargs):
-        pytest.fail("All-sparse outputs must stay sparse.")
-
-    formats = [csc_matrix, coo_array, csr_matrix]
-    for fmt in formats:
-        monkeypatch.setattr(fmt, 'toarray', fail_toarray)
-    estimators = [FunctionTransformer(fmt) for fmt in formats]
-    result = MultivariateTransformer(estimators, flatten=flatten).fit_transform(X)
+    toarray = Mock(side_effect=AssertionError("All-sparse outputs must stay sparse."))
+    for fmt in (csc_matrix, coo_array, csr_matrix, csr_array):
+        monkeypatch.setattr(fmt, 'toarray', toarray)
+    result = MultivariateTransformer(estimator, flatten=flatten).fit_transform(X)
+    toarray.assert_not_called()
     expected = csr_matrix(X.reshape(n_samples, -1))
     assert isinstance(result, csr_matrix)
     assert result.shape == expected.shape
