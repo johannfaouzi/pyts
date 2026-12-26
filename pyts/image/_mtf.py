@@ -121,6 +121,40 @@ def _aggregated_markov_transition_field_fused(
     return X_amtf
 
 
+@njit("float64[:,:,:](int64[:,:], float64[:,:,:], int64, int64, int64[:], int64[:])")
+def _aggregated_markov_transition_field_histogram(
+    X_binned: npt.NDArray[np.int64],
+    X_mtm: npt.NDArray[np.float64],
+    n_samples: int,
+    image_size: int,
+    start: npt.NDArray[np.int64],
+    end: npt.NDArray[np.int64],
+) -> npt.NDArray[np.float64]:
+    """Aggregate large windows using their normalized bin histograms."""
+    n_bins = X_mtm.shape[1]
+    X_amtf = np.empty((n_samples, image_size, image_size))
+    for i in prange(n_samples):
+        frequencies = np.zeros((image_size, n_bins))
+        for j in range(image_size):
+            for row in range(start[j], end[j]):
+                frequencies[j, X_binned[i, row]] += 1
+            frequencies[j] /= end[j] - start[j]
+
+        weighted = np.zeros((image_size, n_bins))
+        for j in range(image_size):
+            for a in range(n_bins):
+                for b in range(n_bins):
+                    weighted[j, b] += frequencies[j, a] * X_mtm[i, a, b]
+
+        for j in range(image_size):
+            for k in range(image_size):
+                total = 0.0
+                for b in range(n_bins):
+                    total += weighted[j, b] * frequencies[k, b]
+                X_amtf[i, j, k] = total
+    return X_amtf
+
+
 class MarkovTransitionField(BaseEstimator, UnivariateTransformerMixin):
     """Markov Transition Field.
 
@@ -233,10 +267,7 @@ class MarkovTransitionField(BaseEstimator, UnivariateTransformerMixin):
         np.place(sum_mtm, sum_mtm == 0, 1)
         X_mtm /= sum_mtm[:, :, None]
 
-        # The full (n_samples, n_timestamps, n_timestamps) Markov transition
-        # field is never materialized: ``_aggregated_markov_transition_field_
-        # fused`` computes each aggregated pixel directly from ``X_binned``
-        # and ``X_mtm``.
+        # Neither aggregation path materializes the full transition field.
         window_size, remainder = divmod(n_timestamps, image_size)
         if remainder == 0:
             # Equivalent to reshaping the full field into
@@ -252,9 +283,14 @@ class MarkovTransitionField(BaseEstimator, UnivariateTransformerMixin):
             start, end, _ = segmentation(
                 n_timestamps, window_size, self.overlapping, image_size
             )
-        X_amtf = _aggregated_markov_transition_field_fused(
-            X_binned, X_mtm, n_samples, image_size, start, end
-        )
+        if window_size > self.n_bins:
+            X_amtf = _aggregated_markov_transition_field_histogram(
+                X_binned, X_mtm, n_samples, image_size, start, end
+            )
+        else:
+            X_amtf = _aggregated_markov_transition_field_fused(
+                X_binned, X_mtm, n_samples, image_size, start, end
+            )
         if self.flatten:
             return X_amtf.reshape(n_samples, -1)
         return X_amtf

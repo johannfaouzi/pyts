@@ -14,6 +14,8 @@ from pyts.image._mtf import (
     _markov_transition_field,
     _markov_transition_matrix,
 )
+from pyts.preprocessing import KBinsDiscretizer
+from pyts.utils import segmentation
 
 X = [[0, 1, 2, 3], [1, 0, 1, 1]]
 
@@ -252,3 +254,42 @@ def test_flatten():
     arr_false = MarkovTransitionField(n_bins=2).transform(X).reshape(2, -1)
     arr_true = MarkovTransitionField(n_bins=2, flatten=True).transform(X)
     np.testing.assert_allclose(arr_false, arr_true, atol=1e-5, rtol=0.0)
+
+
+@pytest.mark.parametrize(
+    'n_timestamps, image_size', [(64, 4), (65, 4), (65, 1), (65, 63)]
+)
+@pytest.mark.parametrize('overlapping', [False, True])
+@pytest.mark.parametrize('strategy', ['uniform', 'quantile', 'normal'])
+def test_aggregation_matches_full_field(
+    n_timestamps, image_size, overlapping, strategy
+):
+    rng = np.random.default_rng(20)
+    X = np.vstack([rng.normal(size=n_timestamps), np.linspace(-2, 2, n_timestamps)])
+    n_bins = 4
+    X_binned = KBinsDiscretizer(n_bins=n_bins, strategy=strategy).fit_transform(X)
+    window_size, remainder = divmod(n_timestamps, image_size)
+    if remainder:
+        start, end, _ = segmentation(
+            n_timestamps, window_size + 1, overlapping, image_size
+        )
+    else:
+        start = np.arange(0, n_timestamps, window_size)
+        end = start + window_size
+    expected = np.empty((len(X), image_size, image_size))
+    for sample, bins in enumerate(X_binned):
+        transitions = np.zeros((n_bins, n_bins))
+        np.add.at(transitions, (bins[:-1], bins[1:]), 1)
+        row_sums = transitions.sum(axis=1, keepdims=True)
+        np.divide(transitions, row_sums, out=transitions, where=row_sums != 0)
+        field = transitions[bins[:, None], bins[None, :]]
+        for j in range(image_size):
+            for k in range(image_size):
+                expected[sample, j, k] = field[
+                    start[j] : end[j], start[k] : end[k]
+                ].mean()
+
+    result = MarkovTransitionField(
+        image_size=image_size, n_bins=n_bins, overlapping=overlapping, strategy=strategy
+    ).transform(X)
+    np.testing.assert_allclose(result, expected, rtol=1e-12, atol=1e-15)
