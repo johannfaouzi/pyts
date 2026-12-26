@@ -73,6 +73,11 @@ Version 0.15.0
   :class:`pyts.transformation.ROCKET` failed in a ``FeatureUnion`` with
   ``n_jobs=2`` (by Mark Colley).
 
+- Accept all SciPy sparse matrices and arrays as transformer outputs in
+  :class:`pyts.multivariate.transformation.MultivariateTransformer`.
+  Previously, the only supported sparse type was ``csr_matrix``
+  (by SleepyBeethoven).
+
 - Fix the quantile bins of :class:`pyts.preprocessing.KBinsDiscretizer` and
   :class:`pyts.approximation.MultipleCoefficientBinning`: values equal to a
   quantile could be in the wrong bin because of floating-point errors.

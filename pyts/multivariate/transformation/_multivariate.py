@@ -7,7 +7,7 @@ from typing import Any, Self
 
 import numpy as np
 import numpy.typing as npt
-from scipy.sparse import csr_matrix, hstack
+from scipy.sparse import csr_matrix, hstack, issparse, sparray, spmatrix
 from sklearn.base import BaseEstimator, clone
 from sklearn.utils.validation import check_is_fitted
 
@@ -144,13 +144,7 @@ class MultivariateTransformer(BaseEstimator, MultivariateTransformerMixin):
             transformer.transform(X[:, i, :])
             for i, transformer in enumerate(self.estimators_)
         ]
-        all_sparse = np.all(
-            [
-                isinstance(X_transformed_i, csr_matrix)
-                for X_transformed_i in X_transformed
-            ]
-        )
-        if all_sparse:
+        if all(issparse(X_i) for X_i in X_transformed):
             # ``hstack`` does not guarantee the ``csr_matrix`` format (its
             # default output format depends on its inputs), so normalize
             # explicitly to match the declared return type and the
@@ -212,11 +206,12 @@ class MultivariateTransformer(BaseEstimator, MultivariateTransformerMixin):
 
     @staticmethod
     def _convert_to_array(
-        X: npt.NDArray[Any] | csr_matrix,
+        X: npt.NDArray[Any] | spmatrix | sparray,
     ) -> npt.NDArray[Any]:
         """Convert the input data to an array if necessary."""
-        if isinstance(X, csr_matrix):
-            return X.toarray()
+        if issparse(X):
+            # SciPy's sparse base classes don't declare the concrete toarray().
+            return X.toarray()  # pyrefly: ignore[missing-attribute]
         elif isinstance(X, np.ndarray):
             return X
         else:
