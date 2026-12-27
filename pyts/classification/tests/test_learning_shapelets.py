@@ -888,16 +888,19 @@ def test_no_infinite_loop_when_loss_cannot_decrease(X, y, increase, monkeypatch)
     Regression test for #160: if every step increased the loss (as it can
     near a minimum because of rounding errors), the learning rate was divided
     by 5 forever. Patch the loss so that every step increases it or
-    produces a non-finite result. Fail after 1000 calls instead of hanging.
+    produces a non-finite result. Fail as soon as an extra reduction is tried.
     """
+    initial = CrossEntropyLearningShapelets(random_state=42, max_iter=0)
+    with pytest.warns(ConvergenceWarning):
+        initial.fit(X, y)
+
     module = sys.modules[CrossEntropyLearningShapelets.__module__]
     n_calls = 0
 
     def increasing_loss(*args):
         nonlocal n_calls
         n_calls += 1
-        if n_calls > 1000:
-            pytest.fail('Too many backtracking steps')
+        assert n_calls <= 2 + _MAX_BACKTRACKS
         return _loss(*args) + (0.0 if n_calls == 1 else increase)
 
     monkeypatch.setattr(module, '_loss', increasing_loss)
@@ -909,9 +912,6 @@ def test_no_infinite_loop_when_loss_cannot_decrease(X, y, increase, monkeypatch)
     # is computed for the initial state, the first step and each reduction.
     assert n_calls == 2 + _MAX_BACKTRACKS
     assert clf.n_iter_ == 1
-    initial = CrossEntropyLearningShapelets(random_state=42, max_iter=0)
-    with pytest.warns(ConvergenceWarning):
-        initial.fit(X, y)
     np.testing.assert_array_equal(clf.coef_, initial.coef_)
     np.testing.assert_array_equal(clf.intercept_, initial.intercept_)
     for shapelet, shapelet_initial in zip(
