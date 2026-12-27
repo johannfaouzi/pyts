@@ -154,6 +154,22 @@ It then computes the Markov Transition Matrix of the discretized time series.
 Finally it spreads out the transition matrix to a field in order to reduce
 the loss of temporal information.
 
+Each time series has its own transition matrix; ``fit`` does not learn a
+matrix for the training set. To obtain only the intermediate transition
+matrices rather than the time-indexed fields, use
+:func:`markov_transition_matrix`::
+
+    >>> from pyts.image import markov_transition_matrix
+    >>> X = [[0, 1, 0, 0], [1, 1, 0, 1]]
+    >>> matrices = markov_transition_matrix(X, n_bins=2, strategy='uniform')
+    >>> matrices.shape
+    (2, 2, 2)
+
+To estimate a pooled matrix from multiple series on a common scale, obtain
+raw counts with ``normalize=False`` and sum the counts before normalizing
+each row. The ``'normal'`` strategy uses common bin edges; the other
+strategies discretize each time series independently.
+
 .. figure:: ../auto_examples/image/images/sphx_glr_plot_single_mtf_001.png
    :target: ../auto_examples/image/plot_single_mtf.html
    :align: center
