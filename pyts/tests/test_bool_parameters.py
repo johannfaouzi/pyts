@@ -42,6 +42,7 @@ FUNCTION_ARGS = {
     'fetch_ucr_dataset': {'dataset': 'GunPoint'},
     'fetch_uea_dataset': {'dataset': 'BasicMotions'},
     'segmentation': {'ts_size': 20, 'window_size': 5},
+    'markov_transition_matrix': {'X': [[0, 1, 0, 1]]},
 }
 
 
@@ -98,6 +99,7 @@ def test_boolean_parameters_are_found():
     assert {
         'BOSS-numerosity_reduction',
         'dtw-return_path',
+        'markov_transition_matrix-normalize',
         'StandardScaler-with_mean',
     } <= ids
     assert len(ids) > 70

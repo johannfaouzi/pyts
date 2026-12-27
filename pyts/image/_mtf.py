@@ -222,9 +222,11 @@ class MarkovTransitionField(BaseEstimator, UnivariateTransformerMixin):
 
     Notes
     -----
-    Bin edges and transition matrices are computed anew for each input
-    time series in ``transform``; no matrix is learned in ``fit``.
-    Use :func:`pyts.image.markov_transition_matrix` to obtain the matrices
+    A transition matrix is computed for each input time series in
+    ``transform``; no matrix is learned in ``fit``. Bin edges are computed
+    separately for each series, except with ``strategy='normal'``, which
+    uses fixed standard-normal quantiles. Use
+    :func:`pyts.image.markov_transition_matrix` to obtain the matrices
     directly without constructing the fields.
 
     References
