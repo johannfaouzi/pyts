@@ -26,7 +26,6 @@ from pyts.classification._learning_shapelets import (
     _softmax,
     _softmin,
     _softmin_grad,
-    _xlogy,
 )
 
 X_multi = np.arange(20, dtype='float64').reshape(4, 5)
@@ -49,24 +48,6 @@ lengths = (np.array([2]), np.array([4]))
 )
 def test_expit(x, arr_desired):
     arr_actual = _expit(x)
-    np.testing.assert_allclose(arr_actual, arr_desired, atol=1e-5, rtol=0)
-
-
-@pytest.mark.parametrize(
-    'x, y, arr_desired',
-    [
-        (0, 3, 0),
-        (3, 1, 0),
-        (
-            np.arange(6),
-            np.arange(6, 12),
-            np.arange(6) * np.log(np.arange(6, 12)),
-        ),
-        (np.array([0, 1]), np.array([2, 1]), [0, 0]),
-    ],
-)
-def test_xlogy(x, y, arr_desired):
-    arr_actual = _xlogy(x, y)
     np.testing.assert_allclose(arr_actual, arr_desired, atol=1e-5, rtol=0)
 
 
@@ -419,6 +400,58 @@ def test_loss(params, loss_desired):
         **params,
     )
     np.testing.assert_allclose(loss_actual, loss_desired, atol=1e-5, rtol=0.0)
+
+
+@pytest.mark.parametrize(
+    'y, weights, loss, gradient',
+    [
+        (np.array([0, 1]), np.array([1000.0]), 1000.0, np.array([1.0])),
+        (np.array([1, 0]), np.array([-1000.0]), 1000.0, np.array([-1.0])),
+        (
+            np.array([1, 1]),
+            np.array([40.0]),
+            1.5 * np.log1p(np.exp(-40.0)),
+            np.array([-1.5 * np.exp(-40.0)]),
+        ),
+        (
+            np.eye(3)[[1, 0]],
+            np.array([[1000.0, 0.0, -1000.0]]),
+            1000.0,
+            np.array([[1.0, -1.0, 0.0]]),
+        ),
+        (
+            np.eye(3)[[0, 0]],
+            np.array([[40.0, 0.0, 0.0]]),
+            1.5 * np.log1p(2 * np.exp(-40.0)),
+            1.5 * np.exp(-40.0) * np.array([[-2.0, 1.0, 1.0]]),
+        ),
+    ],
+)
+def test_loss_and_gradients_at_large_scores(y, weights, loss, gradient):
+    # Both series have squared distance 1. Include both confident mistakes
+    # and correct predictions whose probability rounds to exactly 1.
+    params = dict(
+        X=np.ones((2, 2)),
+        y=y,
+        n_classes=2 if y.ndim == 1 else y.shape[1],
+        weights=weights,
+        shapelets=(np.zeros((1, 2)),),
+        lengths=(np.array([2]),),
+        alpha=-100,
+        penalty='l2',
+        C=np.inf,
+        fit_intercept=False,
+        intercept_scaling=1,
+    )
+    sample_weight = np.array([2.0, 1.0])
+    np.testing.assert_allclose(_loss(sample_weight=sample_weight, **params), loss)
+
+    params['sample_weight'] = sample_weight[:, None]
+    np.testing.assert_allclose(_grad_weights(**params), gradient, rtol=1e-12)
+    # Each of the two shapelet coordinates has distance derivative -1.
+    np.testing.assert_allclose(
+        _grad_shapelets(**params), -np.sum(weights * gradient), rtol=1e-12
+    )
 
 
 @pytest.mark.parametrize(
@@ -802,15 +835,60 @@ def test_convergence_warning(X, y, max_iter):
         clf.fit(X, y)
 
 
+@pytest.mark.filterwarnings("ignore:Maximum number of iterations")
+def test_backtracking_with_large_scores():
+    # Clipping made a very confident error on the last sample look cheaper
+    # than the three smaller errors it replaced.
+    y = np.array([0, 0, 0, 1])
+    X = np.repeat(100.0 * y[:, None], 4, axis=1)
+    losses = []
+    for max_iter in (0, 1):
+        clf = LearningShapelets(
+            n_shapelets_per_size=1,
+            min_shapelet_length=2,
+            shapelet_scale=1,
+            fit_intercept=False,
+            learning_rate=0.1,
+            C=1000.0,
+            max_iter=max_iter,
+            random_state=1,
+        ).fit(X, y)
+        margin = (2 * y - 1) * clf.decision_function(X)
+        losses.append(np.logaddexp(0, -margin).mean() + np.sum(clf.coef_**2) / clf.C)
+
+    assert losses[1] <= losses[0]
+
+
+@pytest.mark.parametrize('y', [np.array([0, 0, 1, 1]), np.zeros(3, dtype=int)])
+def test_convergence_at_zero_loss(y):
+    # With no regularization a correct prediction can have exactly zero
+    # loss. Two consecutive zeros must satisfy the relative stopping rule.
+    X = np.repeat(1000.0 * y[:, None], 4, axis=1)
+    clf = LearningShapelets(
+        n_shapelets_per_size=len(np.unique(y)),
+        min_shapelet_length=2,
+        shapelet_scale=1,
+        fit_intercept=False,
+        learning_rate=0.1,
+        C=np.inf,
+        max_iter=4,
+        random_state=1,
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', ConvergenceWarning)
+        clf.fit(X, y)
+    np.testing.assert_array_equal(clf.predict(X), y)
+
+
 @pytest.mark.parametrize('X, y', [(X_bin, y_bin), (X_multi, y_multi)])
-def test_no_infinite_loop_when_loss_cannot_decrease(X, y, monkeypatch):
+@pytest.mark.parametrize('increase', [1.0, np.nan])
+def test_no_infinite_loop_when_loss_cannot_decrease(X, y, increase, monkeypatch):
     """The learning rate reductions stop when no step decreases the loss.
 
     Regression test for #160: if every step increased the loss (as it can
     near a minimum because of rounding errors), the learning rate was divided
-    by 5 forever. The loss is patched so that every step increases it (after
-    1000 calls, the loss becomes -inf so that a regression fails instead of
-    hanging).
+    by 5 forever. Patch the loss so that every step increases it or
+    produces a non-finite result. Fail after 1000 calls instead of hanging.
     """
     module = sys.modules[CrossEntropyLearningShapelets.__module__]
     n_calls = 0
@@ -818,8 +896,9 @@ def test_no_infinite_loop_when_loss_cannot_decrease(X, y, monkeypatch):
     def increasing_loss(*args):
         nonlocal n_calls
         n_calls += 1
-        increase = 0.0 if n_calls == 1 else 1.0 if n_calls <= 1000 else -np.inf
-        return _loss(*args) + increase
+        if n_calls > 1000:
+            pytest.fail('Too many backtracking steps')
+        return _loss(*args) + (0.0 if n_calls == 1 else increase)
 
     monkeypatch.setattr(module, '_loss', increasing_loss)
     clf = CrossEntropyLearningShapelets(random_state=42, max_iter=100)

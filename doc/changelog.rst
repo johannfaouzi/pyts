@@ -82,6 +82,10 @@ Version 0.15.0
   Previously, the only supported sparse type was ``csr_matrix``
   (by SleepyBeethoven).
 
+- Compute the cross-entropy of :class:`pyts.classification.LearningShapelets`
+  directly from the decision scores. Clipping probabilities could cause the
+  optimizer to accept a step that increased the loss (by Raysance).
+
 - Fix the quantile bins of :class:`pyts.preprocessing.KBinsDiscretizer` and
   :class:`pyts.approximation.MultipleCoefficientBinning`: values equal to a
   quantile could be in the wrong bin because of floating-point errors.
