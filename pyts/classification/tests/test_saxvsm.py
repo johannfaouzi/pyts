@@ -269,3 +269,19 @@ def test_float_sizes_resolved_with_training_series():
     word_sizes = {len(word) for word in ' '.join(clf._bow.transform(X_test)).split()}
     assert word_sizes == {8}
     assert clf.predict(X_test).shape == (3,)
+
+
+def test_fit_with_constant_subsequences():
+    X = np.array([[1] * 16 + [2] * 4])
+    y = np.array([1])
+    clf = SAXVSM(window_size=0.5, word_size=0.5, n_bins=3, strategy='normal')
+    clf.fit(X, y)
+    np.testing.assert_array_equal(clf.predict(X), y)
+
+
+def test_alphabet_larger_than_window():
+    X = [[0, 0, 1, 2, 0, 1], [2, 1, 0, 0, 2, 1]]
+    clf = SAXVSM(window_size=3, word_size=2, n_bins=5, strategy='normal')
+    clf.fit(X, [0, 1])
+    assert clf.decision_function(X).shape == (2, 2)
+    assert np.isfinite(clf.decision_function(X)).all()

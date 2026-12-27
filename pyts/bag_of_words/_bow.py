@@ -39,7 +39,7 @@ class WordExtractor(BaseEstimator, UnivariateTransformerMixin):
 
     window_step : int or float (default = 1)
         Step of the sliding window. If float, it represents the percentage of
-        the size of each time series and must be between 0 and 1. The window
+        the size of each time series and must be between 0 and 1. The step
         size will be computed as ``ceil(window_step * n_timestamps)``.
 
     numerosity_reduction : bool (default = True)
@@ -200,8 +200,9 @@ class BagOfWords(BaseEstimator, TransformerMixin):
         between 0. and 1.
 
     n_bins : int (default = 4)
-        The number of bins to produce. It must be between 2 and
-        ``min(n_timestamps, 26)``.
+        Size of the alphabet used to discretize the data. It must be
+        between 2 and 26. The alphabet size is independent of the word length
+        and may exceed it.
 
     strategy : 'uniform', 'quantile', 'normal' or 'kmeans' (default = 'normal')
         Strategy used to define the widths of the bins:
