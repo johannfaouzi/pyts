@@ -7,6 +7,10 @@ Change Log
 Version 0.15.0
 --------------
 
+- Add :class:`pyts.image.FuzzyRecurrencePlot` and
+  :class:`pyts.multivariate.image.FuzzyJointRecurrencePlot` for fuzzy
+  recurrence imaging of univariate and multivariate time series.
+
 - Speed up :class:`pyts.image.MarkovTransitionField`, in particular
   when ``image_size`` is much smaller than the number of timestamps
   (by Sabari Vadivelan S).

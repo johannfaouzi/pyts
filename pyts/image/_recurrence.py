@@ -103,6 +103,55 @@ def _recurrence_plot_dimn(
     return X_dist
 
 
+def _check_embedding_params(
+    dimension: int | float, time_delay: int | float, n_timestamps: int
+) -> tuple[int, int]:
+    if not isinstance(dimension, (int, np.integer, float, np.floating)):
+        raise TypeError("'dimension' must be an integer or a float.")
+    if isinstance(dimension, (int, np.integer)):
+        if not 1 <= dimension <= n_timestamps:
+            raise ValueError(
+                "If 'dimension' is an integer, it must be greater "
+                "than or equal to 1 and lower than or equal to "
+                f"n_timestamps (got {dimension})."
+            )
+    else:
+        if not 0 < dimension <= 1.0:
+            raise ValueError(
+                "If 'dimension' is a float, it must be greater "
+                "than 0 and lower than or equal to 1 "
+                f"(got {dimension})."
+            )
+        dimension = _ceil_size(dimension * n_timestamps)
+
+    if not isinstance(time_delay, (int, np.integer, float, np.floating)):
+        raise TypeError("'time_delay' must be an integer or a float.")
+    if isinstance(time_delay, (int, np.integer)):
+        if not 1 <= time_delay <= n_timestamps:
+            raise ValueError(
+                "If 'time_delay' is an integer, it must be greater "
+                "than or equal to 1 and lower than or equal to "
+                f"n_timestamps (got {time_delay})."
+            )
+    else:
+        if not 0 < time_delay <= 1.0:
+            raise ValueError(
+                "If 'time_delay' is a float, it must be greater "
+                "than 0 and lower than or equal to 1 "
+                f"(got {time_delay})."
+            )
+        time_delay = _ceil_size(time_delay * n_timestamps)
+
+    if n_timestamps - (dimension - 1) * time_delay < 1:
+        raise ValueError(
+            "The number of trajectories must be positive. "
+            "Consider trying with smaller values for "
+            "'dimension' and 'time_delay'."
+        )
+
+    return dimension, time_delay
+
+
 class RecurrencePlot(BaseEstimator, UnivariateTransformerMixin):
     r"""Recurrence Plot.
 
@@ -273,50 +322,9 @@ class RecurrencePlot(BaseEstimator, UnivariateTransformerMixin):
         return X_rp.astype('float64')
 
     def _check_params(self, n_timestamps: int) -> tuple[int, int]:
-        if not isinstance(self.dimension, (int, np.integer, float, np.floating)):
-            raise TypeError("'dimension' must be an integer or a float.")
-        if isinstance(self.dimension, (int, np.integer)):
-            if not 1 <= self.dimension <= n_timestamps:
-                raise ValueError(
-                    "If 'dimension' is an integer, it must be greater "
-                    "than or equal to 1 and lower than or equal to "
-                    f"n_timestamps (got {self.dimension})."
-                )
-            dimension = self.dimension
-        else:
-            if not 0 < self.dimension <= 1.0:
-                raise ValueError(
-                    "If 'dimension' is a float, it must be greater "
-                    "than 0 and lower than or equal to 1 "
-                    f"(got {self.dimension})."
-                )
-            dimension = _ceil_size(self.dimension * n_timestamps)
-
-        if not isinstance(self.time_delay, (int, np.integer, float, np.floating)):
-            raise TypeError("'time_delay' must be an integer or a float.")
-        if isinstance(self.time_delay, (int, np.integer)):
-            if not 1 <= self.time_delay <= n_timestamps:
-                raise ValueError(
-                    "If 'time_delay' is an integer, it must be greater "
-                    "than or equal to 1 and lower than or equal to "
-                    f"n_timestamps (got {self.time_delay})."
-                )
-            time_delay = self.time_delay
-        else:
-            if not 0 < self.time_delay <= 1.0:
-                raise ValueError(
-                    "If 'time_delay' is a float, it must be greater "
-                    "than 0 and lower than or equal to 1 "
-                    f"(got {self.time_delay})."
-                )
-            time_delay = _ceil_size(self.time_delay * n_timestamps)
-
-        if n_timestamps - (dimension - 1) * time_delay < 1:
-            raise ValueError(
-                "The number of trajectories must be positive. "
-                "Consider trying with smaller values for "
-                "'dimension' and 'time_delay'."
-            )
+        dimension, time_delay = _check_embedding_params(
+            self.dimension, self.time_delay, n_timestamps
+        )
 
         if (
             self.threshold is not None
