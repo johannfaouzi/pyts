@@ -31,6 +31,78 @@ def _markov_transition_matrix(
     return X_mtm
 
 
+def _normalize_markov_transition_matrix(
+    X_mtm: npt.NDArray[np.float64],
+) -> npt.NDArray[np.float64]:
+    sum_mtm = X_mtm.sum(axis=2)
+    np.place(sum_mtm, sum_mtm == 0, 1)
+    X_mtm /= sum_mtm[:, :, None]
+    return X_mtm
+
+
+def markov_transition_matrix(
+    X: npt.ArrayLike,
+    n_bins: int = 8,
+    strategy: str = 'quantile',
+    normalize: bool = True,
+) -> npt.NDArray[np.float64]:
+    """Compute the Markov transition matrix of each time series.
+
+    Parameters
+    ----------
+    X : array-like, shape = (n_samples, n_timestamps)
+        Input data. To process a single time series, pass it as a single row.
+
+    n_bins : int (default = 8)
+        Number of bins into which each time series is discretized.
+
+    strategy : 'uniform', 'quantile', 'normal' or 'kmeans' (default = 'quantile')
+        Strategy used to define the widths of the bins:
+
+        - 'uniform': All bins in each sample have identical widths
+        - 'quantile': All bins in each sample have the same number of points
+        - 'normal': Bin edges are quantiles from a standard normal distribution
+        - 'kmeans': Bin edges are the midpoints between the sorted centers
+          of a one-dimensional k-means clustering of each sample
+
+    normalize : bool (default = True)
+        If True, divide each row by the number of transitions from its
+        source bin. Rows without outgoing transitions remain zero. If False,
+        return the transition counts.
+
+    Returns
+    -------
+    X_mtm : array, shape = (n_samples, n_bins, n_bins)
+        Element ``X_mtm[i, j, k]`` represents the probability (or count)
+        of a transition from bin ``j`` to bin ``k`` for time series ``i``.
+
+    Notes
+    -----
+    Each matrix is computed from successive observations within a single
+    time series, never from transitions between different samples.
+    With ``strategy='normal'``, all samples use the same bin edges, so
+    counts returned with ``normalize=False`` can be summed across samples
+    before row normalization to estimate a pooled transition matrix.
+    The other strategies compute bin edges separately for each sample.
+
+    Examples
+    --------
+    >>> from pyts.image import markov_transition_matrix
+    >>> X = [[0, 1, 0, 0]]
+    >>> markov_transition_matrix(X, n_bins=2, strategy='uniform')
+    array([[[0.5, 0.5],
+            [1. , 0. ]]])
+
+    """
+    _check_bools(normalize=normalize)
+    X_binned = KBinsDiscretizer(n_bins=n_bins, strategy=strategy).transform(X)
+    n_samples, n_timestamps = X_binned.shape
+    X_mtm = _markov_transition_matrix(X_binned, n_samples, n_timestamps, n_bins)
+    if normalize:
+        return _normalize_markov_transition_matrix(X_mtm)
+    return X_mtm
+
+
 @njit(
     [
         "float64[:,:,:](int64[:,:], float64[:,:,:], int64, int64, int64)",
@@ -148,6 +220,13 @@ class MarkovTransitionField(BaseEstimator, UnivariateTransformerMixin):
     flatten : bool (default = False)
         If True, images are flattened to be one-dimensional.
 
+    Notes
+    -----
+    Bin edges and transition matrices are computed anew for each input
+    time series in ``transform``; no matrix is learned in ``fit``.
+    Use :func:`pyts.image.markov_transition_matrix` to obtain the matrices
+    directly without constructing the fields.
+
     References
     ----------
     .. [1] Z. Wang and T. Oates, "Encoding Time Series as Images for Visual
@@ -225,9 +304,7 @@ class MarkovTransitionField(BaseEstimator, UnivariateTransformerMixin):
         X_mtm = _markov_transition_matrix(
             X_binned, n_samples, n_timestamps, self.n_bins
         )
-        sum_mtm = X_mtm.sum(axis=2)
-        np.place(sum_mtm, sum_mtm == 0, 1)
-        X_mtm /= sum_mtm[:, :, None]
+        X_mtm = _normalize_markov_transition_matrix(X_mtm)
 
         window_size, remainder = divmod(n_timestamps, image_size)
         if remainder == 0:

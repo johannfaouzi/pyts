@@ -7,6 +7,10 @@ Change Log
 Version 0.15.0
 --------------
 
+- Add :func:`pyts.image.markov_transition_matrix` to obtain the counts
+  or probabilities underlying Markov transition fields directly
+  (by Sabari Vadivelan S).
+
 - Speed up :class:`pyts.image.MarkovTransitionField`, in particular
   when ``image_size`` is much smaller than the number of timestamps
   (by Sabari Vadivelan S).

@@ -123,6 +123,12 @@ Full API documentation of the *pyts* Python package.
   image.MarkovTransitionField
   image.RecurrencePlot
 
+.. autosummary::
+  :toctree: generated/
+  :template: function.rst
+
+  image.markov_transition_matrix
+
 
 :mod:`pyts.metrics`: Metrics
 ============================
