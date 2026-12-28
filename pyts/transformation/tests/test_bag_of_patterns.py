@@ -126,3 +126,18 @@ def test_float_sizes_resolved_with_training_series():
     words = ' '.join(bop._bow.transform(X_fit[:, :40])).split()
     assert {len(word) for word in words} == {8}
     assert bop.transform(X_fit[:, :40]).shape == (10, len(bop.vocabulary_))
+
+
+def test_alphabet_larger_than_window():
+    X = [[0, 0, 1, 2, 0, 1], [2, 1, 0, 0, 2, 1]]
+    bop = BagOfPatterns(
+        window_size=3,
+        word_size=2,
+        n_bins=5,
+        strategy='normal',
+        sparse=False,
+        numerosity_reduction=False,
+    )
+    counts = bop.fit_transform(X)
+    np.testing.assert_array_equal(counts.sum(axis=1), [4, 4])
+    assert all(len(word) == 2 for word in bop.vocabulary_.values())

@@ -79,3 +79,9 @@ def test_actual_results(params, X, arr_desired):
     """Test that the actual results are the expected ones."""
     arr_actual = SymbolicAggregateApproximation(**params).fit_transform(X)
     np.testing.assert_array_equal(arr_actual, arr_desired)
+
+
+def test_alphabet_larger_than_number_of_timestamps():
+    X = [[-2, 0, 2]]
+    sax = SymbolicAggregateApproximation(n_bins=5, strategy='normal')
+    np.testing.assert_array_equal(sax.transform(X), [['a', 'c', 'e']])

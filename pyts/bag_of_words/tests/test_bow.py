@@ -415,3 +415,16 @@ def test_numerosity_reduction_must_be_bool(value):
         BagOfWords(numerosity_reduction=value).fit_transform(
             np.random.RandomState(0).randn(3, 20)
         )
+
+
+def test_alphabet_larger_than_word_with_overlapping_windows():
+    X = [[0, 0, 1, 2, 0, 1]]
+    bow = BagOfWords(
+        window_size=3,
+        word_size=2,
+        n_bins=5,
+        window_step=2,
+        strategy='normal',
+        numerosity_reduction=False,
+    )
+    np.testing.assert_array_equal(bow.transform(X), ['bd dc'])
