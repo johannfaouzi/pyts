@@ -63,6 +63,11 @@ Version 0.15.0
   :class:`pyts.classification.LearningShapelets` failed with ``n_jobs=2`` for
   such data (by Mark Colley).
 
+- Raise a ``ValueError`` in
+  :class:`pyts.multivariate.classification.MultivariateClassifier` when
+  ``weights`` has negative or non-finite values, or no positive value
+  (by Honorllq).
+
 - Raise a ``ValueError`` when the bounds in ``region`` are outside the time
   series in :func:`pyts.metrics.dtw` (``method='region'``),
   :func:`pyts.metrics.lower_bound_keogh` and

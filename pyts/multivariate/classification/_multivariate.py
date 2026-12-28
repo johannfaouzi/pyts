@@ -79,7 +79,8 @@ class MultivariateClassifier(MultivariateClassifierMixin, BaseEstimator):
     weights : array-like, shape = (n_classifiers,) or None (default=None)
         Sequence of weights (`float` or `int`) to weight the occurrences of
         predicted class labels (hard voting) or the class probabilities before
-        averaging (soft voting). Uses uniform weights if None.
+        averaging (soft voting). Weights must be finite and non-negative,
+        with at least one positive weight. Uses uniform weights if None.
 
     voting : {'hard', 'soft'} (default = 'hard')
         If 'hard', uses the predicted class labels for majority rule voting.
@@ -155,6 +156,14 @@ class MultivariateClassifier(MultivariateClassifierMixin, BaseEstimator):
                     f"(n_features,) = ({n_features},) "
                     f"(got shape {self._weights.shape})."
                 )
+            if not np.isfinite(self._weights).all() or np.any(self._weights < 0):
+                raise ValueError("'weights' must be finite and non-negative.")
+            if not np.any(self._weights > 0):
+                raise ValueError("'weights' must contain at least one positive value.")
+            # Rescale by a power of two to avoid overflow in vote totals and
+            # underflow in weighted probabilities without rounding ordinary ties.
+            _, exponent = np.frexp(self._weights.max())
+            self._weights = np.ldexp(self._weights, -exponent)
         self.n_features_in_ = n_features
 
         self._le = LabelEncoder().fit(y)
