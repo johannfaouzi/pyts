@@ -33,8 +33,8 @@ By default, subsequences with standard deviation below ``threshold_std``
 (0.01) skip subsequence-level standardization and are discretized using
 the bin edges of their parent time series. With ``strategy='normal'``, the
 parent series is standardized first, and the edges are fixed normal
-quantiles. This allows constant subsequences to produce symbols instead
-of raising an error. Set ``threshold_std=None`` to standardize every
+quantiles. This avoids amplifying noise when nearly constant subsequences are
+standardized. Set ``threshold_std=None`` to standardize every
 subsequence; zero-variance subsequences are then mapped to zero with the
 default ``norm_mean=True``.
 
