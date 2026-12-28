@@ -83,6 +83,19 @@ so that classification can be directly performed::
       Machine Vision, 10696, 242-249 (2018).
 
 
+Fuzzy Recurrence Plot
+---------------------
+
+:class:`pyts.image.FuzzyRecurrencePlot` uses fuzzy c-means clustering of
+embedded trajectories to measure recurrence without a distance threshold.
+For each pair of trajectories, it takes the maximum across clusters of
+the minimum of their two memberships. Identical trajectories have
+recurrence strength one. The resulting image contains values in [0, 1].
+
+The ``n_clusters`` parameter controls the number of clusters. Results may
+depend strongly on initialization, especially with more clusters.
+Set ``random_state`` to an integer for reproducibility.
+
 Gramian Angular Field
 ---------------------
 

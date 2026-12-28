@@ -119,6 +119,7 @@ Full API documentation of the *pyts* Python package.
   :toctree: generated/
   :template: class.rst
 
+  image.FuzzyRecurrencePlot
   image.GramianAngularField
   image.MarkovTransitionField
   image.RecurrencePlot
@@ -179,6 +180,7 @@ Image
   :toctree: generated/
   :template: class.rst
 
+  multivariate.image.FuzzyJointRecurrencePlot
   multivariate.image.JointRecurrencePlot
 
 Transformation
