@@ -220,3 +220,16 @@ def test_accurate_results():
     arr_actual_2 = weasel.fit(X, y).transform(X).toarray()
     np.testing.assert_allclose(arr_actual_2, arr_desired, atol=1e-5, rtol=0)
     assert weasel.vocabulary_ == vocabulary_
+
+
+def test_transform_series_shorter_than_windows():
+    """The time series cannot be shorter than the largest window."""
+    weasel = WEASEL(window_sizes=[10, 20], strategy='quantile').fit(X, y)
+    X_new = weasel.transform(X[:, :20])
+    assert X_new.shape == (n_samples, len(weasel.vocabulary_))
+    msg_error = (
+        "The time series must have at least as many timestamps as the largest "
+        "window size used in `fit` (19 < 20)."
+    )
+    with pytest.raises(ValueError, match=re.escape(msg_error)):
+        weasel.transform(X[:, :19])

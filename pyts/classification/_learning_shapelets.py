@@ -909,6 +909,12 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
             _check_writeable_array(X, dtype=np.float64),
         )
         n_samples, n_timestamps = X.shape
+        max_length = max(np.max(lengths) for lengths in self._lengths)
+        if n_timestamps < max_length:
+            raise ValueError(
+                "The time series must have at least as many timestamps as the "
+                f"longest shapelet ({n_timestamps} < {max_length})."
+            )
 
         # Derive distances between shapelets and time series
         distances = _derive_all_squared_distances(

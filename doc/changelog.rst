@@ -161,6 +161,11 @@ Version 0.15.0
   deprecated and will be removed in 0.16: setting one of them keeps the
   former weights.
 
+- Raise a clear error in :class:`pyts.transformation.ShapeletTransform`,
+  :class:`pyts.transformation.WEASEL` and
+  :class:`pyts.classification.LearningShapelets` when the time series are
+  shorter than the shapelets or the windows used in ``fit`` (by Ayaan Goel).
+
 Version 0.14.2
 --------------
 

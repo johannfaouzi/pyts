@@ -481,3 +481,16 @@ def test_results_do_not_depend_on_n_jobs(criterion, window_sizes):
     actual = ShapeletTransform(**params, n_jobs=2).fit(X_rand, y_rand)
     np.testing.assert_array_equal(actual.indices_, expected.indices_)
     np.testing.assert_array_equal(actual.scores_, expected.scores_)
+
+
+def test_transform_series_shorter_than_shapelets():
+    """The time series cannot be shorter than the longest shapelet."""
+    st = ShapeletTransform(n_shapelets=2, criterion='anova', window_sizes=[5])
+    st.fit(X, [0, 0, 1, 1])
+    assert st.transform(X[:, :5]).shape == (4, 2)
+    msg_error = (
+        "The time series must have at least as many timestamps as the longest "
+        "shapelet (4 < 5)."
+    )
+    with pytest.raises(ValueError, match=re.escape(msg_error)):
+        st.transform(X[:, :4])

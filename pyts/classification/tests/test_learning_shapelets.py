@@ -1195,3 +1195,26 @@ def test_sample_weight_not_modified_in_place():
     )
     clf.fit(X_sw_bin[:6], [0, 0, 0, 0, 1, 1], sample_weight=sample_weight)
     np.testing.assert_array_equal(sample_weight, np.ones(6))
+
+
+@pytest.mark.parametrize('multi_class', ['multinomial', 'ovr', 'ovo'])
+def test_predict_series_shorter_than_shapelets(multi_class):
+    """The time series cannot be shorter than the longest shapelet."""
+    X_fit = np.random.RandomState(0).randn(9, 12)
+    clf = LearningShapelets(
+        n_shapelets_per_size=1,
+        min_shapelet_length=2,
+        shapelet_scale=2,
+        max_iter=1,
+        tol=1e3,
+        multi_class=multi_class,
+        random_state=0,
+    )
+    clf.fit(X_fit, np.repeat([0, 1, 2], 3))
+    assert clf.predict(X_fit[:, :4]).shape == (9,)
+    msg_error = (
+        "The time series must have at least as many timestamps as the longest "
+        "shapelet (3 < 4)."
+    )
+    with pytest.raises(ValueError, match=re.escape(msg_error)):
+        clf.predict(X_fit[:, :3])
