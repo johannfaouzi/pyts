@@ -9,7 +9,11 @@ Version 0.15.0
 
 - Add :class:`pyts.image.FuzzyRecurrencePlot` and
   :class:`pyts.multivariate.image.FuzzyJointRecurrencePlot` for fuzzy
-  recurrence imaging of univariate and multivariate time series.
+  recurrence imaging of univariate and multivariate time series (by Sabari Vadivelan S).
+
+- Add :func:`pyts.image.markov_transition_matrix` to obtain the counts
+  or probabilities underlying Markov transition fields directly
+  (by Sabari Vadivelan S).
 
 - Speed up :class:`pyts.image.MarkovTransitionField`, in particular
   when ``image_size`` is much smaller than the number of timestamps
@@ -76,6 +80,11 @@ Version 0.15.0
   workers as read-only memory maps, so a fitted
   :class:`pyts.transformation.ROCKET` failed in a ``FeatureUnion`` with
   ``n_jobs=2`` (by Mark Colley).
+
+- Accept all SciPy sparse matrices and arrays as transformer outputs in
+  :class:`pyts.multivariate.transformation.MultivariateTransformer`.
+  Previously, the only supported sparse type was ``csr_matrix``
+  (by SleepyBeethoven).
 
 - Fix the quantile bins of :class:`pyts.preprocessing.KBinsDiscretizer` and
   :class:`pyts.approximation.MultipleCoefficientBinning`: values equal to a

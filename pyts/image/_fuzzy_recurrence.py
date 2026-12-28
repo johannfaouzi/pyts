@@ -124,6 +124,9 @@ class FuzzyRecurrencePlot(BaseEstimator, UnivariateTransformerMixin):
     output of :class:`RecurrencePlot`. To obtain the grayscale intensities
     used in [1]_, display the complement or use a reversed grayscale
     colormap. Each time series is clustered independently.
+    Results can depend strongly on the initial memberships, particularly
+    with more clusters, even when many iterations are used. Set
+    ``random_state`` to an integer for reproducible results.
 
     References
     ----------

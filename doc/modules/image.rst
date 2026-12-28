@@ -83,6 +83,19 @@ so that classification can be directly performed::
       Machine Vision, 10696, 242-249 (2018).
 
 
+Fuzzy Recurrence Plot
+---------------------
+
+:class:`pyts.image.FuzzyRecurrencePlot` uses fuzzy c-means clustering of
+embedded trajectories to measure recurrence without a distance threshold.
+For each pair of trajectories, it takes the maximum across clusters of
+the minimum of their two memberships. Identical trajectories have
+recurrence strength one. The resulting image contains values in [0, 1].
+
+The ``n_clusters`` parameter controls the number of clusters. Results may
+depend strongly on initialization, especially with more clusters.
+Set ``random_state`` to an integer for reproducibility.
+
 Gramian Angular Field
 ---------------------
 
@@ -153,6 +166,22 @@ Markov Transition Field
 It then computes the Markov Transition Matrix of the discretized time series.
 Finally it spreads out the transition matrix to a field in order to reduce
 the loss of temporal information.
+
+Each time series has its own transition matrix; ``fit`` does not learn a
+matrix for the training set. To obtain only the intermediate transition
+matrices rather than the time-indexed fields, use
+:func:`markov_transition_matrix`::
+
+    >>> from pyts.image import markov_transition_matrix
+    >>> X = [[0, 1, 0, 0], [1, 1, 0, 1]]
+    >>> matrices = markov_transition_matrix(X, n_bins=2, strategy='uniform')
+    >>> matrices.shape
+    (2, 2, 2)
+
+To estimate a pooled matrix from multiple series on a common scale, obtain
+raw counts with ``normalize=False`` and sum the counts before normalizing
+each row. The ``'normal'`` strategy uses common bin edges; the other
+strategies discretize each time series independently.
 
 .. figure:: ../auto_examples/image/images/sphx_glr_plot_single_mtf_001.png
    :target: ../auto_examples/image/plot_single_mtf.html

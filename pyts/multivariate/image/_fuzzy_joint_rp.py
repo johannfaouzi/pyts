@@ -40,6 +40,12 @@ class FuzzyJointRecurrencePlot(BaseEstimator, MultivariateTransformerMixin):
     random_state : int, RandomState instance or None (default = None)
         Controls the initialization of cluster memberships.
 
+    Notes
+    -----
+    The individual fuzzy recurrence plots can depend strongly on the
+    initialization, particularly with more clusters. Set ``random_state``
+    to an integer for reproducible results.
+
     See Also
     --------
     pyts.image.FuzzyRecurrencePlot : Fuzzy recurrence plot for univariate input.
