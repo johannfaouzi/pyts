@@ -185,8 +185,7 @@ class InterpolationImputer(BaseEstimator, UnivariateTransformerMixin):
         ]
         if isinstance(self.strategy, (int, np.integer)):
             is_valid = (
-                not isinstance(self.strategy, (bool, np.bool_))
-                and self.strategy >= 0
+                not isinstance(self.strategy, (bool, np.bool_)) and self.strategy >= 0
             )
         else:
             is_valid = self.strategy in strategy_str_values
