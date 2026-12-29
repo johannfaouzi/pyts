@@ -19,6 +19,10 @@ Version 0.15.0
   when ``image_size`` is much smaller than the number of timestamps
   (by Sabari Vadivelan S).
 
+- Fix coefficient selection in :class:`pyts.approximation.DiscreteFourierTransform`
+  with ``anova=True`` when several p-values round to zero. The ranking now
+  uses the F-statistics directly (by loaff123).
+
 - Fix predictions and class probabilities from
   :class:`pyts.classification.KNeighborsClassifier` with
   ``metric='dtw_multiscale'`` or ``metric='dtw_fast'`` when passing the same

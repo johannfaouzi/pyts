@@ -195,3 +195,18 @@ def test_norm_mean_first_coefficient_is_zero(X, anova):
         X_new = dft.fit_transform(X_shifted, y)
         np.testing.assert_array_equal(X_new[:, 0], 0)
         np.testing.assert_array_equal(dft.transform(X_shifted)[:, 0], 0)
+
+
+def test_anova_underflow():
+    """Select the stronger coefficient even when both p-values round to zero."""
+    labels = np.repeat([-1, 1], 512)
+    noise = np.tile([-1, 1], 512)
+    # The sum and difference are 2 * labels + noise and 4 * labels + noise.
+    # With equal within-class variance, the latter has four times the F score.
+    X = np.column_stack((3 * labels + noise, -labels))
+    dft = DiscreteFourierTransform(n_coefs=1, anova=True)
+
+    dft.fit(X, labels)
+    np.testing.assert_array_equal(dft.support_, [1])
+    transformed = dft.fit_transform(X, labels)
+    np.testing.assert_array_equal(transformed[:, 0], 4 * labels + noise)
