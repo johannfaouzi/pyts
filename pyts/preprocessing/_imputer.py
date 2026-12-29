@@ -183,22 +183,18 @@ class InterpolationImputer(BaseEstimator, UnivariateTransformerMixin):
             'previous',
             'next',
         ]
-        if isinstance(self.strategy, (bool, np.bool_)) or (
-            isinstance(self.strategy, (int, np.integer)) and self.strategy < 0
-        ):
+        if isinstance(self.strategy, (int, np.integer)):
+            is_valid = (
+                not isinstance(self.strategy, (bool, np.bool_))
+                and self.strategy >= 0
+            )
+        else:
+            is_valid = self.strategy in strategy_str_values
+        if not is_valid:
             raise ValueError(
                 "'strategy' must be a non-negative integer or one of "
                 "'linear', 'nearest', 'zero', 'slinear', 'quadratic', "
                 f"'cubic', 'previous', 'next' (got {self.strategy})"
-            )
-        if not (
-            (isinstance(self.strategy, (int, np.integer)))
-            or (self.strategy in strategy_str_values)
-        ):
-            raise ValueError(
-                "'strategy' must be an integer or one of 'linear', 'nearest', "
-                "'zero', 'slinear', 'quadratic', 'cubic', 'previous', 'next' "
-                f"(got {self.strategy})"
             )
         return missing_values, ensure_all_finite
 
