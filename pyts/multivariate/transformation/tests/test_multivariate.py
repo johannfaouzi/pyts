@@ -4,10 +4,12 @@
 # License: BSD-3-Clause
 
 import re
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
-from scipy.sparse import csr_matrix
+from scipy.sparse import coo_array, csc_matrix, csr_array, csr_matrix
+from sklearn.preprocessing import FunctionTransformer
 
 from pyts.classification import SAXVSM
 from pyts.image import RecurrencePlot
@@ -157,6 +159,38 @@ def test_ndim(params, ndim_desired):
     transformer = MultivariateTransformer(**params)
     assert transformer.fit(X).transform(X).ndim == ndim_desired
     assert transformer.fit_transform(X).ndim == ndim_desired
+
+
+@pytest.mark.parametrize('flatten', [True, False])
+@pytest.mark.parametrize(
+    'estimator',
+    [
+        [FunctionTransformer(fmt) for fmt in (csc_matrix, coo_array, csr_matrix)],
+        FunctionTransformer(csr_array),
+    ],
+    ids=['mixed-formats', 'csr-arrays'],
+)
+def test_all_sparse_outputs(flatten, estimator, monkeypatch):
+    """Stack sparse matrices and arrays in feature order without densifying."""
+    toarray = Mock(side_effect=AssertionError("All-sparse outputs must stay sparse."))
+    for fmt in (csc_matrix, coo_array, csr_matrix, csr_array):
+        monkeypatch.setattr(fmt, 'toarray', toarray)
+    result = MultivariateTransformer(estimator, flatten=flatten).fit_transform(X)
+    toarray.assert_not_called()
+    expected = csr_matrix(X.reshape(n_samples, -1))
+    assert isinstance(result, csr_matrix)
+    assert result.shape == expected.shape
+    assert (result != expected).nnz == 0
+
+
+@pytest.mark.parametrize('flatten', [True, False])
+def test_mixed_sparse_dense_outputs(flatten):
+    """Mixed outputs follow the dense shape and feature order."""
+    estimators = [FunctionTransformer(fmt) for fmt in (coo_array, None, csc_matrix)]
+    transformer = MultivariateTransformer(estimators, flatten=flatten)
+    result = transformer.fit(X).transform(X)
+    assert isinstance(result, np.ndarray)
+    np.testing.assert_array_equal(result, X.reshape(n_samples, -1) if flatten else X)
 
 
 def test_actual_results_without_flatten():

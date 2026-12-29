@@ -10,6 +10,7 @@ from typing import Any, Literal, Self, cast
 import numpy as np
 import numpy.typing as npt
 from numba import njit, prange
+from scipy.special import expit as _expit
 from sklearn import config_context
 from sklearn.base import BaseEstimator
 from sklearn.cluster import KMeans
@@ -53,35 +54,6 @@ _Lengths = tuple[npt.NDArray[np.int64], ...]
 # iteration of the gradient descent when the loss increases (5 ** -50 is
 # about 1e-35, so the step is then negligible).
 _MAX_BACKTRACKS = 50
-
-
-@njit(
-    [
-        "float64(float64)",
-        "float64[:](float64[:])",
-        "float64[:](int64[:])",
-        "float64[:,:](float64[:,:])",
-    ],
-    fastmath=True,
-)
-def _expit(x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-    """Compute the expit (logistic) function."""
-    return 1 / (1 + np.exp(-x))
-
-
-@njit(
-    [
-        "float64(float64, float64)",
-        "float64[:](int64[:], int64[:])",
-        "float64[:](int64[:], float64[:])",
-    ],
-    fastmath=True,
-)
-def _xlogy(
-    x: npt.NDArray[np.float64], y: npt.NDArray[np.float64]
-) -> npt.NDArray[np.float64]:
-    """Compute the x * log(y) function."""
-    return x * np.log(y)
 
 
 @njit(
@@ -247,6 +219,23 @@ def _reshape_array_shapelets(
     return shapelets_reshaped
 
 
+def _grad_logits(
+    logits: npt.NDArray[np.float64], y: npt.NDArray[np.float64]
+) -> npt.NDArray[np.float64]:
+    """Differentiate each sample's cross-entropy with respect to its logits."""
+    if logits.ndim == 1:
+        # For y = 1 use -expit(-logit) to avoid subtracting 1 from a
+        # probability that has already rounded to 1.
+        sign = np.where(y == 0, 1.0, -1.0)
+        return sign * _expit(sign * logits)
+    n_samples, n_classes = logits.shape
+    # For one-hot targets the true class residual is the negative sum
+    # of the other probabilities, even when its probability rounds to 1.
+    residual = _softmax(logits, n_samples, n_classes)
+    residual *= 1 - y
+    return residual - y * residual.sum(axis=1, keepdims=True)
+
+
 def _loss(
     X: npt.NDArray[np.float64],
     y: npt.NDArray[np.float64],
@@ -274,25 +263,19 @@ def _loss(
     if fit_intercept:
         distances = np.c_[np.ones(n_samples) * intercept_scaling, distances]
 
-    # Derive probabilities and cross-entropy loss
+    # Clipping probabilities caps the loss for confident mistakes, so
+    # backtracking can accept a step that increases the objective.
+    logits = distances @ weights
     if weights.ndim == 1:
-        proba = _expit(distances @ weights)
-        proba = np.clip(proba, 1e-8, 1 - 1e-8)
-        # ``sample_weight`` must be 1D here (n_samples,), matching the
-        # (n_samples,) per-sample log-loss vector it is multiplied
-        # against elementwise: passing a (n_samples, 1)-shaped
-        # ``sample_weight`` instead would make NumPy broadcast the two
-        # into an (n_samples, n_samples) outer product rather than
-        # pairing each sample with its own weight (see the ``fit``
-        # methods below, which squeeze ``sample_weight`` to 1D before
-        # calling ``_loss``).
-        loss_value = -np.mean(
-            sample_weight * (_xlogy(y, proba) + _xlogy(1 - y, 1 - proba))
-        )
+        losses = np.logaddexp(0.0, np.where(y == 0, logits, -logits))
     else:
-        proba = _softmax(distances @ weights, n_samples, n_classes)
-        proba = np.clip(proba, 1e-8, 1 - 1e-8)
-        loss_value = -np.mean(sample_weight * np.sum(y * np.log(proba), axis=1))
+        # Center on the true class so its contribution is log(1 + ...)
+        # even for a correct prediction with a large margin.
+        target = np.sum(y * logits, axis=1, keepdims=True)
+        losses = np.logaddexp.reduce(logits - target, axis=1)
+
+    # Both arrays must be one-dimensional to pair each sample with its weight.
+    loss_value = np.mean(sample_weight * losses)
 
     # Add regularization
     if penalty == 'l2':
@@ -330,23 +313,12 @@ def _grad_weights(
     if fit_intercept:
         distances = np.c_[np.ones(n_samples) * intercept_scaling, distances]
 
-    # Derive probabilities and binary cross-entropy loss
+    residual = _grad_logits(distances @ weights, y)
     if weights.ndim == 1:
-        proba = _expit(distances @ weights)
-        proba = np.clip(proba, 1e-8, 1 - 1e-8)
-        gradients = ((proba - y)[:, None] * distances * sample_weight).mean(axis=0)
+        gradients = (residual[:, None] * distances * sample_weight).mean(axis=0)
     else:
-        proba = _softmax(distances @ weights, n_samples, n_classes)
-        proba = np.clip(proba, 1e-8, 1 - 1e-8)
-        # Mathematically equivalent to
-        # ``((proba - y)[:, None, :] * (distances * sample_weight)[:, :,
-        # None]).mean(axis=0)``, but as a matrix product instead of a
-        # broadcasted elementwise product: the original materialized a
-        # full (n_samples, n_features, n_classes) intermediate just to
-        # immediately reduce it away to (n_features, n_classes). This form
-        # lets BLAS compute the same reduction directly, which is both
-        # faster and avoids the oversized intermediate.
-        gradients = (distances * sample_weight).T @ (proba - y) / n_samples
+        # Avoid materializing a (n_samples, n_features, n_classes) array.
+        gradients = (distances * sample_weight).T @ residual / n_samples
 
     if penalty == 'l2':
         gradients += (2 / C) * weights
@@ -491,19 +463,9 @@ def _grad_shapelets(
     else:
         weight_idx = 0
 
-    # Derive probabilities and cross-entropy loss
+    proba_minus_y = _grad_logits(distances @ weights, y)
     if weights.ndim == 1:
-        proba = _expit(distances @ weights)
-        proba = np.clip(proba, 1e-8, 1 - 1e-8)
-    else:
-        proba = _softmax(distances @ weights, n_samples, n_classes)
-        proba = np.clip(proba, 1e-8, 1 - 1e-8)
-
-    # Reshape some arrays
-    if weights.ndim == 1:
-        proba_minus_y = (proba - y)[:, None]
-    else:
-        proba_minus_y = proba - y
+        proba_minus_y = proba_minus_y[:, None]
 
     # Compute the gradients
     gradients = _compute_shapelet_grad(
@@ -691,7 +653,10 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
             self._check_params(X, y, y_ind, le.classes_, sample_weight)
         )
 
-        if n_classes > 2:
+        if n_classes == 1:
+            # The one-column softmax assigns every sample to the only class.
+            y_ind = np.ones((n_samples, 1), dtype=np.int64)
+        elif n_classes > 2:
             # LabelBinarizer's return type is inferred from its untyped
             # sklearn source as a broader `ndarray | spmatrix` union (it can
             # return a sparse matrix if ``sparse_output=True``), even though
@@ -827,14 +792,16 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
                 sample_weight[:, 0],
             )
 
-            # If loss is increasing, decrease the learning rate. The step is
+            # Retry an increasing or non-finite loss at a smaller rate. The step is
             # always taken from the previous state (instead of undoing it
             # with the opposite step, which does not exactly restore it in
             # floating point), and the number of reductions is bounded: once
             # no step decreases the loss, the previous state is kept and the
             # optimization stops instead of looping forever (see #160).
             n_backtracks = 0
-            while losses[-1] < loss_iteration and n_backtracks < _MAX_BACKTRACKS:
+            while n_backtracks < _MAX_BACKTRACKS and (
+                not np.isfinite(loss_iteration) or loss_iteration > losses[-1]
+            ):
                 n_backtracks += 1
                 learning_rate /= 5
 
@@ -871,7 +838,7 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
                     self.intercept_scaling,
                     sample_weight[:, 0],
                 )
-            if losses[-1] < loss_iteration:
+            if not np.isfinite(loss_iteration) or loss_iteration > losses[-1]:
                 weights = weights_previous
                 shapelets = shapelets_previous
                 loss_iteration = losses[-1]
@@ -881,7 +848,7 @@ class CrossEntropyLearningShapelets(UnivariateClassifierMixin, BaseEstimator):
             losses.append(loss_iteration)
 
             # Stopping criterion
-            if converged or abs(losses[-2] - losses[-1]) < self.tol * losses[-1]:
+            if converged or abs(losses[-2] - losses[-1]) <= self.tol * losses[-1]:
                 converged = True
                 break
 

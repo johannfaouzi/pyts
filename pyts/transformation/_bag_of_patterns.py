@@ -39,8 +39,9 @@ class BagOfPatterns(BaseEstimator, UnivariateTransformerMixin):
         between 0. and 1.
 
     n_bins : int (default = 4)
-        The number of bins to produce. It must be between 2 and
-        ``min(window_size, 26)``.
+        Size of the alphabet used to discretize the data. It must be
+        between 2 and 26. The alphabet size is independent of the word length
+        and may exceed it.
 
     strategy : 'uniform', 'quantile', 'normal' or 'kmeans' (default = 'normal')
         Strategy used to define the widths of the bins:

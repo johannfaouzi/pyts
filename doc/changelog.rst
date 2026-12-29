@@ -11,9 +11,25 @@ Version 0.15.0
   :class:`pyts.classification.LearningShapelets` when all the shapelets
   have the same length or when there is only one shapelet (by cig13zs).
 
+- Preserve observed values in :class:`pyts.preprocessing.InterpolationImputer`
+  when evaluating spline interpolations. Spline roundoff could change
+  non-missing values (by Sina Nazari).
+
+- Add :class:`pyts.image.FuzzyRecurrencePlot` and
+  :class:`pyts.multivariate.image.FuzzyJointRecurrencePlot` for fuzzy
+  recurrence imaging of univariate and multivariate time series (by Sabari Vadivelan S).
+
+- Add :func:`pyts.image.markov_transition_matrix` to obtain the counts
+  or probabilities underlying Markov transition fields directly
+  (by Sabari Vadivelan S).
+
 - Speed up :class:`pyts.image.MarkovTransitionField`, in particular
   when ``image_size`` is much smaller than the number of timestamps
   (by Sabari Vadivelan S).
+
+- Fix coefficient selection in :class:`pyts.approximation.DiscreteFourierTransform`
+  with ``anova=True`` when several p-values round to zero. The ranking now
+  uses the F-statistics directly (by loaff123).
 
 - Fix predictions and class probabilities from
   :class:`pyts.classification.KNeighborsClassifier` with
@@ -63,6 +79,11 @@ Version 0.15.0
   :class:`pyts.classification.LearningShapelets` failed with ``n_jobs=2`` for
   such data (by Mark Colley).
 
+- Raise a ``ValueError`` in
+  :class:`pyts.multivariate.classification.MultivariateClassifier` when
+  ``weights`` has negative or non-finite values, or no positive value
+  (by Honorllq).
+
 - Raise a ``ValueError`` when the bounds in ``region`` are outside the time
   series in :func:`pyts.metrics.dtw` (``method='region'``),
   :func:`pyts.metrics.lower_bound_keogh` and
@@ -76,6 +97,15 @@ Version 0.15.0
   workers as read-only memory maps, so a fitted
   :class:`pyts.transformation.ROCKET` failed in a ``FeatureUnion`` with
   ``n_jobs=2`` (by Mark Colley).
+
+- Accept all SciPy sparse matrices and arrays as transformer outputs in
+  :class:`pyts.multivariate.transformation.MultivariateTransformer`.
+  Previously, the only supported sparse type was ``csr_matrix``
+  (by SleepyBeethoven).
+
+- Compute the cross-entropy of :class:`pyts.classification.LearningShapelets`
+  directly from the decision scores. Clipping probabilities could cause the
+  optimizer to accept a step that increased the loss (by Raysance).
 
 - Fix the quantile bins of :class:`pyts.preprocessing.KBinsDiscretizer` and
   :class:`pyts.approximation.MultipleCoefficientBinning`: values equal to a

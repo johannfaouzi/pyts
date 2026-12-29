@@ -21,8 +21,9 @@ class SymbolicAggregateApproximation(BaseEstimator, UnivariateTransformerMixin):
     Parameters
     ----------
     n_bins : int (default = 4)
-        The number of bins to produce. It must be between 2 and
-        ``min(n_timestamps, 26)``.
+        Size of the alphabet used to discretize the data. It must be
+        between 2 and 26. The number of bins may exceed the number of
+        timestamps; not all symbols need to occur.
 
     strategy : 'uniform', 'quantile', 'normal' or 'kmeans' (default = 'quantile')
         Strategy used to define the widths of the bins:

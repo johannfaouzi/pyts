@@ -82,7 +82,11 @@ rng = np.random.RandomState(0)
 X_UNI = rng.randn(40, 24)
 X_MULTI = rng.randn(40, 3, 24)
 Y = np.repeat([0, 1], 20)
-MULTIVARIATE = {'MultivariateClassifier', 'JointRecurrencePlot'}
+MULTIVARIATE = {
+    'MultivariateClassifier',
+    'JointRecurrencePlot',
+    'FuzzyJointRecurrencePlot',
+}
 MULTIVARIATE |= {'WEASELMUSE', 'MultivariateTransformer'}
 
 

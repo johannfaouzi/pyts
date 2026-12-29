@@ -135,3 +135,15 @@ recurrence plot using the Hadamard product between all the matrices.
 
     * M. Romano, M. Thiel, J. Kurths and W. con Bloh, "Multivariate
       Recurrence Plots". Physics Letters A (2004)
+
+Fuzzy Joint Recurrence Plot
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:class:`pyts.multivariate.image.FuzzyJointRecurrencePlot` computes a fuzzy
+recurrence plot for each feature and multiplies the plots element by
+element. The resulting image measures simultaneous recurrence across
+features, with values in [0, 1].
+
+As with the univariate fuzzy recurrence plot, results may depend on
+cluster initialization. Set ``random_state`` to an integer for
+reproducibility.

@@ -26,6 +26,24 @@ parameter controls the size of the alphabet to discretize time series.
 The ``numerosity_reduction`` parameter controls the removal of all but one
 occurrence of identical consecutive words.
 
+The alphabet size (between 2 and 26) is independent of word length. For
+example, a five-symbol alphabet can be used to create two-symbol words.
+
+By default, subsequences with standard deviation below ``threshold_std``
+(0.01) skip subsequence-level standardization and are discretized using
+the bin edges of their parent time series. With ``strategy='normal'``, the
+parent series is standardized first, and the edges are fixed normal
+quantiles. This avoids amplifying noise when nearly constant subsequences are
+standardized. Set ``threshold_std=None`` to standardize every
+subsequence; zero-variance subsequences are then mapped to zero with the
+default ``norm_mean=True``.
+
+When locating a word in the original series, set
+``numerosity_reduction=False`` so there is one word per extracted window.
+With integer ``window_size`` and ``window_step``, word ``j`` corresponds to
+the slice starting at ``j * window_step`` and ending (exclusively) at
+``j * window_step + window_size``, even if the windows overlap.
+
 .. figure:: ../auto_examples/bag_of_words/images/sphx_glr_plot_bow_001.png
    :target: ../auto_examples/bag_of_words/plot_bow.html
    :align: center

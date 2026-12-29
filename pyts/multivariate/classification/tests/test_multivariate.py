@@ -58,6 +58,50 @@ def test_parameter_check(params, error, err_msg):
         clf.fit(X, y)
 
 
+@pytest.mark.parametrize('voting', ['hard', 'soft'])
+@pytest.mark.parametrize(
+    'weights', [[1, -1, 1], [0, 0, 0], [1, np.nan, 0], [1, np.inf, 0]]
+)
+def test_invalid_voting_weights(voting, weights):
+    """An invalid vote should fail before any per-feature classifier is fitted."""
+    clf = MultivariateClassifier(KNeighborsClassifier(), weights=weights, voting=voting)
+    with pytest.raises(ValueError, match="'weights'"):
+        clf.fit(X, y)
+
+
+@pytest.mark.parametrize('voting', ['hard', 'soft'])
+@pytest.mark.parametrize(
+    'weights, votes, winner, probabilities',
+    [
+        ([1e308, 1e308, 1.5e308, 1.5e308], [0, 0, 1, 1], 1, [0.4, 0.6]),
+        ([1, 4, 1, 6], [0, 0, 0, 1], 0, [0.5, 0.5]),
+    ],
+)
+def test_weighted_votes(voting, weights, votes, winner, probabilities):
+    """Avoid overflowing vote totals while preserving exact ties."""
+    X_train = np.array([np.zeros(4), np.ones(4)])[:, :, None]
+    X_test = np.array(votes)[None, :, None]
+    original = np.array(weights, dtype=float)
+    clf = MultivariateClassifier(
+        KNeighborsClassifier(), weights=original, voting=voting
+    )
+    clf.fit(X_train, [0, 1])
+    np.testing.assert_array_equal(clf.predict(X_test), [winner])
+    if voting == 'soft':
+        np.testing.assert_allclose(clf.predict_proba(X_test), [probabilities])
+    np.testing.assert_array_equal(original, weights)
+
+
+def test_small_positive_weight_with_zero_weights():
+    """A single nonzero vote must retain the classifier's probabilities."""
+    weights = [0, np.nextafter(0.0, 1.0), 0]
+    clf = MultivariateClassifier(
+        KNeighborsClassifier(n_neighbors=2), weights=weights, voting='soft'
+    )
+    clf.fit(X[:2], ['a', 'b'])
+    np.testing.assert_allclose(clf.predict_proba(X[:1]), [[0.5, 0.5]])
+
+
 @pytest.mark.parametrize(
     'params, X, error, err_msg',
     [
