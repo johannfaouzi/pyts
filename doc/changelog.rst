@@ -7,6 +7,11 @@ Change Log
 Version 0.15.0
 --------------
 
+- Preserve the splits learned by
+  :class:`pyts.approximation.MultipleCoefficientBinning` with
+  ``strategy='entropy'`` when a bin edge rounds up to the next value
+  or the sum of two large values overflows (by Honorllq).
+
 - Fix the shapes of ``shapelets_`` and ``coef_`` in
   :class:`pyts.classification.LearningShapelets` when all the shapelets
   have the same length or when there is only one shapelet (by cig13zs).

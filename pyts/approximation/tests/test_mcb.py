@@ -349,6 +349,26 @@ def test_entropy_bins_are_midpoints():
     np.testing.assert_allclose(mcb.bin_edges_, [[6.0]])
 
 
+@pytest.mark.parametrize(
+    'values',
+    [
+        1.0 + np.arange(3) * np.spacing(1.0),
+        [1.0e308, 1.2e308, 1.4e308],
+        [-1.4e308, -1.2e308, -1.0e308],
+        [-1.4e308, 0.0, 1.4e308],
+    ],
+)
+def test_entropy_edges_preserve_tree_splits(values):
+    """Each right-closed bin must keep the split learned on ranks."""
+    X = np.asarray(values)[:, None]
+    mcb = MultipleCoefficientBinning(n_bins=3, strategy='entropy', alphabet='ordinal')
+    with np.errstate(over='raise'):
+        symbols = mcb.fit_transform(X, [0, 1, 2])
+    np.testing.assert_array_equal(symbols[:, 0], [0, 1, 2])
+    assert np.all(X[:-1, 0] <= mcb.bin_edges_[0])
+    assert np.all(mcb.bin_edges_[0] < X[1:, 0])
+
+
 def test_quantile_edges_equal_to_values():
     """A value that is equal to a quantile is always in the lower bin."""
     X = np.arange(10.0)[:, None]
