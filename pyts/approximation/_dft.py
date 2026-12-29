@@ -280,8 +280,10 @@ class DiscreteFourierTransform(BaseEstimator, UnivariateTransformerMixin):
             )
             support = non_constant
         elif n_coefs < X_fft.shape[1]:
-            _, p = f_classif(X_fft[:, non_constant], y)
-            support = non_constant[np.argsort(p)[:n_coefs]]
+            # All coefficients have the same degrees of freedom. Rank by
+            # decreasing F to distinguish p-values that underflow to zero.
+            f, _ = f_classif(X_fft[:, non_constant], y)
+            support = non_constant[np.argsort(-f)[:n_coefs]]
         else:
             support = np.arange(n_coefs)
         return support
