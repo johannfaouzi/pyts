@@ -7,6 +7,10 @@ Change Log
 Version 0.15.0
 --------------
 
+- Raise a clear error in :class:`pyts.preprocessing.InterpolationImputer`
+  when ``strategy`` is a boolean or a negative integer: ``True`` was used
+  as a linear interpolation (by baimocn).
+
 - Preserve the splits learned by
   :class:`pyts.approximation.MultipleCoefficientBinning` with
   ``strategy='entropy'`` when a bin edge rounds up to the next value

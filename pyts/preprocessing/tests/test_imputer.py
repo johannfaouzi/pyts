@@ -31,9 +31,24 @@ X = [[np.nan, 1, 2, 3, np.nan, 5, 6, np.nan]]
         (
             {'strategy': 'whoops'},
             ValueError,
-            "'strategy' must be an integer or one of 'linear', 'nearest', "
+            "'strategy' must be a non-negative integer or one of 'linear', "
+            "'nearest', "
             "'zero', 'slinear', 'quadratic', 'cubic', 'previous', 'next' "
             "(got {})".format('whoops'),
+        ),
+        (
+            {'strategy': -1},
+            ValueError,
+            "'strategy' must be a non-negative integer or one of 'linear', "
+            "'nearest', 'zero', 'slinear', 'quadratic', 'cubic', "
+            "'previous', 'next' (got -1)",
+        ),
+        (
+            {'strategy': True},
+            ValueError,
+            "'strategy' must be a non-negative integer or one of 'linear', "
+            "'nearest', 'zero', 'slinear', 'quadratic', 'cubic', "
+            "'previous', 'next' (got True)",
         ),
     ],
 )
