@@ -7,6 +7,10 @@ Change Log
 Version 0.15.0
 --------------
 
+- Preserve observed values in :class:`pyts.preprocessing.InterpolationImputer`
+  when evaluating spline interpolations. Spline roundoff could change
+  non-missing values.
+
 - Add :class:`pyts.image.FuzzyRecurrencePlot` and
   :class:`pyts.multivariate.image.FuzzyJointRecurrencePlot` for fuzzy
   recurrence imaging of univariate and multivariate time series (by Sabari Vadivelan S).
