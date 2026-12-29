@@ -34,6 +34,20 @@ X = [[np.nan, 1, 2, 3, np.nan, 5, 6, np.nan]]
             "'zero', 'slinear', 'quadratic', 'cubic', 'previous', 'next' "
             "(got {})".format('whoops'),
         ),
+        (
+            {'strategy': -1},
+            ValueError,
+            "'strategy' must be a non-negative integer or one of 'linear', "
+            "'nearest', 'zero', 'slinear', 'quadratic', 'cubic', "
+            "'previous', 'next' (got -1)",
+        ),
+        (
+            {'strategy': True},
+            ValueError,
+            "'strategy' must be a non-negative integer or one of 'linear', "
+            "'nearest', 'zero', 'slinear', 'quadratic', 'cubic', "
+            "'previous', 'next' (got True)",
+        ),
     ],
 )
 def test_parameter_check(params, error, err_msg):
