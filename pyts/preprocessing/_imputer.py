@@ -235,7 +235,10 @@ class InterpolationImputer(BaseEstimator, UnivariateTransformerMixin):
         # ``BSpline`` (returned by ``make_interp_spline``) extrapolates by
         # default, reproducing ``interp1d``'s ``fill_value='extrapolate'``.
         spline = make_interp_spline(idx, values, k=k)
-        return spline(x_new)
+        result = x.copy()
+        missing_idx = ~non_missing_idx
+        result[missing_idx] = spline(x_new[missing_idx])
+        return result
 
 
 def _step_interpolate(

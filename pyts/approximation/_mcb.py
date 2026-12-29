@@ -231,7 +231,7 @@ class MultipleCoefficientBinning(BaseEstimator, UnivariateTransformerMixin):
         return alphabet
 
     def _check_constant(self, X: npt.NDArray[np.float64]) -> None:
-        if np.any(np.max(X, axis=0) - np.min(X, axis=0) == 0):
+        if np.any(np.max(X, axis=0) == np.min(X, axis=0)):
             raise ValueError("At least one timestamp is constant.")
 
     def _check_consistent_lengths(self, X: npt.NDArray[np.float64]) -> None:
@@ -303,5 +303,13 @@ class MultipleCoefficientBinning(BaseEstimator, UnivariateTransformerMixin):
                 )
             # A threshold between the ranks k and k + 1 is k + 0.5.
             below = np.floor(threshold).astype(np.int64)
-            bins[i] = (values[below] + values[below + 1]) / 2
+            lower, upper = values[below], values[below + 1]
+            with np.errstate(over='ignore'):
+                mid = (lower + upper) / 2
+            # Halve first only for overflowing sums to retain tiny midpoints.
+            overflow = np.isinf(mid)
+            mid[overflow] = lower[overflow] / 2 + upper[overflow] / 2
+            # With right-closed bins a midpoint rounded up to the upper
+            # observation would put both observations in the lower bin.
+            bins[i] = np.where(mid == upper, lower, mid)
         return np.sort(bins, axis=1)

@@ -7,6 +7,7 @@ import re
 
 import numpy as np
 import pytest
+from scipy.interpolate import make_interp_spline
 
 from pyts.preprocessing import InterpolationImputer
 
@@ -189,3 +190,35 @@ def test_min_points_required_names_correct_sample():
     )
     with pytest.raises(ValueError, match=re.escape(err_msg)):
         imputer.transform(X)
+
+
+@pytest.mark.parametrize(
+    'strategy, order', [('quadratic', 2), ('cubic', 3), (2, 2), (3, 3), (4, 4), (5, 5)]
+)
+@pytest.mark.parametrize('missing_values', [None, np.nan, -999.0])
+def test_interpolation_preserves_observed_values(strategy, order, missing_values):
+    """Spline fitting must not change the observed values."""
+    X = np.array(
+        [
+            [1.0, 1e16, np.nan, 3.0, 1e16, 5.0, 6.0, 7.0, 8.0],
+            [1e16, 1.0, 2.0, 1e16, 3.0, 4.0, 5.0, 6.0, 7.0],
+        ]
+    )
+    missing = np.isnan(X)
+    observed = ~missing
+    expected = X.copy()
+    timestamps = np.arange(X.shape[1])
+    for i, row in enumerate(X):
+        spline = make_interp_spline(timestamps[observed[i]], row[observed[i]], k=order)
+        expected[i, missing[i]] = spline(timestamps[missing[i]])
+
+    inp = X.astype(object) if missing_values is None else X.copy()
+    inp[missing] = missing_values
+    before = np.asarray(inp, dtype=np.float64).copy()
+    actual = InterpolationImputer(
+        strategy=strategy, missing_values=missing_values
+    ).fit_transform(inp)
+
+    np.testing.assert_array_equal(actual[observed], X[observed])
+    np.testing.assert_allclose(actual[missing], expected[missing])
+    np.testing.assert_array_equal(np.asarray(inp, dtype=np.float64), before)

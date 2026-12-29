@@ -11,6 +11,19 @@ Version 0.15.0
   when ``strategy`` is a boolean or a negative integer: ``True`` was used
   as a linear interpolation (by baimocn).
 
+- Preserve the splits learned by
+  :class:`pyts.approximation.MultipleCoefficientBinning` with
+  ``strategy='entropy'`` when a bin edge rounds up to the next value
+  or the sum of two large values overflows (by Honorllq).
+
+- Fix the shapes of ``shapelets_`` and ``coef_`` in
+  :class:`pyts.classification.LearningShapelets` when all the shapelets
+  have the same length or when there is only one shapelet (by cig13zs).
+
+- Preserve observed values in :class:`pyts.preprocessing.InterpolationImputer`
+  when evaluating spline interpolations. Spline roundoff could change
+  non-missing values (by Sina Nazari).
+
 - Add :class:`pyts.image.FuzzyRecurrencePlot` and
   :class:`pyts.multivariate.image.FuzzyJointRecurrencePlot` for fuzzy
   recurrence imaging of univariate and multivariate time series (by Sabari Vadivelan S).
