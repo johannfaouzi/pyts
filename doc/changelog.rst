@@ -7,6 +7,10 @@ Change Log
 Version 0.15.0
 --------------
 
+- Fix the shapes of ``shapelets_`` and ``coef_`` in
+  :class:`pyts.classification.LearningShapelets` when all the shapelets
+  have the same length or when there is only one shapelet (by cig13zs).
+
 - Speed up :class:`pyts.image.MarkovTransitionField`, in particular
   when ``image_size`` is much smaller than the number of timestamps
   (by Sabari Vadivelan S).
