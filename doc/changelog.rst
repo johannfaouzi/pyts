@@ -7,6 +7,10 @@ Change Log
 Version 0.15.0
 --------------
 
+- Fix the shapes of ``shapelets_`` and ``coef_`` in
+  :class:`pyts.classification.LearningShapelets` when all the shapelets
+  have the same length or when there is only one shapelet (by cig13zs).
+
 - Preserve observed values in :class:`pyts.preprocessing.InterpolationImputer`
   when evaluating spline interpolations. Spline roundoff could change
   non-missing values (by Sina Nazari).
