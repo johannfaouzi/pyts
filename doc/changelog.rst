@@ -7,6 +7,11 @@ Change Log
 Version 0.15.0
 --------------
 
+- Fix quantile binning in :class:`pyts.preprocessing.KBinsDiscretizer` and
+  :class:`pyts.approximation.MultipleCoefficientBinning` when interpolation
+  rounds up to the next observation or the difference between finite
+  observations overflows (by loaff123).
+
 - Raise a clear error in :class:`pyts.preprocessing.InterpolationImputer`
   when ``strategy`` is a boolean or a negative integer: ``True`` was used
   as a linear interpolation (by baimocn).

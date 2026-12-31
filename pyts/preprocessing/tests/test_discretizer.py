@@ -224,3 +224,12 @@ def test_quantile_edges_equal_to_values(n_bins):
         expected = np.maximum(-(-idx * n_bins // n_steps) - 1, 0)
         actual = discretizer.transform(idx[None, :].astype('float64'))
         np.testing.assert_array_equal(actual, [expected])
+
+
+def test_quantile_split_between_adjacent_values():
+    """Rounding the midpoint up must not put both values in the lower bin."""
+    upper = 1.0 + 2 * np.spacing(1.0)
+    lower = np.nextafter(upper, 0.0)
+    X = np.array([[upper, lower], [1.0, 3.0]])
+    actual = KBinsDiscretizer(n_bins=2, strategy='quantile').transform(X)
+    np.testing.assert_array_equal(actual, [[1, 0], [0, 1]])

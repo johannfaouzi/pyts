@@ -375,3 +375,16 @@ def test_quantile_edges_equal_to_values():
     mcb = MultipleCoefficientBinning(n_bins=9, strategy='quantile', alphabet='ordinal')
     expected = [0, 0, 1, 2, 3, 4, 5, 6, 7, 8]
     np.testing.assert_array_equal(mcb.fit_transform(X)[:, 0], expected)
+
+
+def test_quantile_edges_across_large_finite_values():
+    """Both interpolated and exact ranks can span more than float64 allows."""
+    X = np.array([[-1e308], [-9.5e307], [9.5e307], [1e308]])
+    mcb = MultipleCoefficientBinning(n_bins=2, strategy='quantile', alphabet='ordinal')
+    with np.errstate(over='raise', invalid='raise'):
+        np.testing.assert_array_equal(mcb.fit_transform(X)[:, 0], [0, 0, 1, 1])
+        np.testing.assert_array_equal(mcb.bin_edges_, [[0.0]])
+
+        mcb.set_params(n_bins=3)
+        np.testing.assert_array_equal(mcb.fit_transform(X)[:, 0], [0, 0, 1, 2])
+        np.testing.assert_array_equal(mcb.bin_edges_, [[-9.5e307, 9.5e307]])
