@@ -31,34 +31,14 @@ def _ssa_fused(
     n_windows: int,
     grouping_size: int,
 ) -> npt.NDArray[np.float64]:
-    """Fuse the outer-product/grouping/diagonal-averaging pipeline.
+    """Accumulate SSA components directly along the anti-diagonals.
 
-    An unfused pipeline (computing each elementary matrix via an
-    outer-product/dot, summing them per group, then diagonally averaging
-    each group) would build the full
-    ``(n_samples, window_size, window_size, n_windows)`` stack of
-    elementary matrices -- one ``outer(v[:, j], v[:, j]) @ X_window`` per
-    component ``j`` -- which is cubic in the input size and is the
-    dominant peak-memory cost of ``SingularSpectrumAnalysis``. Since
-    ``outer(v[:, j], v[:, j]) @ X_window == outer(v[:, j], y[j])`` with
-    ``y = v.T @ X_window``, elementary component ``j`` is a rank-1 outer
-    product; summing the components of one group is therefore computed
-    directly into a single ``(window_size, n_windows)`` buffer (reused
-    across groups) instead of ever holding all ``window_size`` components
-    at once, and that buffer is diagonally averaged into its
-    ``(n_timestamps,)`` output row immediately, before moving to the next
-    group. ``membership[i, g, j]`` is 1 if elementary component ``j``
-    belongs to group ``g`` for sample ``i``, 0 otherwise -- see
-    ``SingularSpectrumAnalysis._grouping``.
+    For a sample with projected windows y = v.T @ X_window, component j
+    contributes v[row, j] * y[j, col] to timestamp row + col. Summation
+    over a group's components commutes with summation along each
+    anti-diagonal, so only the output row needs to be accumulated.
     """
-    if window_size >= n_windows:
-        gap = window_size
-    else:
-        gap = n_windows
-    first_row = [(0, col) for col in range(n_windows)]
-    last_col = [(row, n_windows - 1) for row in range(1, window_size)]
-    indices = first_row + last_col
-    X_new = np.empty((n_samples, grouping_size, n_timestamps))
+    X_new = np.zeros((n_samples, grouping_size, n_timestamps))
     for i in prange(n_samples):
         # Shared by every group: elementary component j is
         # outer(v[i, :, j], y[j]). ``.copy()`` makes the transposed
@@ -68,17 +48,19 @@ def _ssa_fused(
         # stack).
         y = np.dot(np.transpose(v[i]).copy(), X_window[i])
         for g in range(grouping_size):
-            buffer = np.zeros((window_size, n_windows))
+            output = X_new[i, g]
             for j in range(window_size):
                 m = membership[i, g, j]
                 if m != 0.0:
-                    buffer += m * np.outer(v[i, :, j], y[j])
-            if window_size >= n_windows:
-                buffer_t = np.transpose(buffer).copy()
-            else:
-                buffer_t = buffer
-            for j, k in indices:
-                X_new[i, g, j + k] = np.diag(buffer_t[:, ::-1], gap - j - k - 1).mean()
+                    for row in range(window_size):
+                        weight = m * v[i, row, j]
+                        for col in range(n_windows):
+                            output[row + col] += weight * y[j, col]
+
+            # Anti-diagonal lengths rise from 1, plateau at the shorter
+            # matrix dimension, then fall back to 1.
+            for t in range(n_timestamps):
+                output[t] /= min(t + 1, window_size, n_windows, n_timestamps - t)
     return X_new
 
 
@@ -266,8 +248,8 @@ class SingularSpectrumAnalysis(BaseEstimator, UnivariateTransformerMixin):
         # (and then reduced via grouping + ``_diagonal_averaging``) is
         # never materialized: ``_grouping`` only determines which
         # elementary component belongs to which group (``membership``),
-        # and ``_ssa_fused`` builds, sums, and diagonally averages one
-        # group's (window_size, n_windows) matrix at a time.
+        # and ``_ssa_fused`` accumulates each group's anti-diagonal sums
+        # directly in the output.
         membership, grouping_size = self._grouping(
             v,
             n_samples,

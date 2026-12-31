@@ -181,3 +181,25 @@ def test_chunksize_avoids_full_dataset_memory_precheck(monkeypatch):
         window_size=3, groups=2, chunksize=2, n_jobs=1
     ).fit_transform(X)
     np.testing.assert_allclose(actual.sum(axis=1), X, atol=1e-5, rtol=0.0)
+
+
+@pytest.mark.parametrize('window_size', [3, 6, 8])
+def test_grouped_reconstruction_matches_explicit_matrices(window_size):
+    """Compare individual groups on wide, square and tall trajectory matrices."""
+    data = np.random.default_rng(42).normal(size=(2, 11))
+    groups = [[0, 2], [1, 2]]
+    actual = SingularSpectrumAnalysis(window_size=window_size, groups=groups).transform(
+        data
+    )
+
+    for i, sample in enumerate(data):
+        windows = np.lib.stride_tricks.sliding_window_view(sample, window_size).T
+        _, vectors = np.linalg.eigh(windows @ windows.T)
+        for g, group in enumerate(groups):
+            basis = vectors[:, ::-1][:, group]
+            matrix = basis @ basis.T @ windows
+            expected = [
+                np.diag(matrix[:, ::-1], matrix.shape[1] - 1 - t).mean()
+                for t in range(sample.size)
+            ]
+            np.testing.assert_allclose(actual[i, g], expected, atol=1e-12)
