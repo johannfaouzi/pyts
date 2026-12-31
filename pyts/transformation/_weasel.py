@@ -245,6 +245,13 @@ class WEASEL(BaseEstimator, UnivariateTransformerMixin):
 
         X = cast(npt.NDArray[np.float64], check_array(X, dtype=np.float64))
         n_samples, n_timestamps = X.shape
+        max_window_size = np.max(self._window_sizes)
+        if n_timestamps < max_window_size:
+            raise ValueError(
+                "The time series must have at least as many timestamps as the "
+                f"largest window size used in `fit` ({n_timestamps} < "
+                f"{max_window_size})."
+            )
 
         X_features = coo_matrix((n_samples, 0), dtype=np.int64)
 

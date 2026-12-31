@@ -880,6 +880,12 @@ class ShapeletTransform(BaseEstimator, UnivariateTransformerMixin):
     def _transform(self, X: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         lengths = self.indices_[:, 2] - self.indices_[:, 1]
         window_sizes = np.unique(lengths)
+        n_timestamps, max_length = X.shape[1], window_sizes[-1]
+        if n_timestamps < max_length:
+            raise ValueError(
+                "The time series must have at least as many timestamps as the "
+                f"longest shapelet ({n_timestamps} < {max_length})."
+            )
 
         # Convert the array of arrays of shapelets to a numba.typed.List object
         shapelets_list = List()
