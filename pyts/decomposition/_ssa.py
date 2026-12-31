@@ -122,7 +122,7 @@ class SingularSpectrumAnalysis(BaseEstimator, UnivariateTransformerMixin):
         whole dataset at once. Performing the transformation with chunks is
         likely to be a bit slower but requires less memory.
 
-    n_jobs : None or int (default = None)
+    n_jobs : None or int (default = 1)
         The number of jobs to use for the computation. Only used if
         ``chunksize`` is set to an integer.
 
