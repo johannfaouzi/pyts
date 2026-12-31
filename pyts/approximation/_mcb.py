@@ -259,7 +259,7 @@ class MultipleCoefficientBinning(BaseEstimator, UnivariateTransformerMixin):
             )
         elif strategy == 'quantile':
             bins_edges = _quantile_edges(X.T, self.n_bins)
-            if np.any(np.diff(bins_edges, axis=1) == 0):
+            if np.any(bins_edges[:, 1:] == bins_edges[:, :-1]):
                 raise ValueError(
                     "At least two consecutive quantiles are equal. "
                     "Consider trying with a smaller number of bins or "

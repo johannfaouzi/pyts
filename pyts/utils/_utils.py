@@ -109,8 +109,18 @@ def _quantile_edges(X: npt.NDArray[np.float64], n_bins: int) -> npt.NDArray[np.f
     last = X.shape[1] - 1
     idx, remainder = np.divmod(np.arange(1, n_bins) * last, n_bins)
     lower = X_sorted[:, idx]
-    upper = X_sorted[:, np.minimum(idx + 1, last)]
-    return lower + (upper - lower) * (remainder / n_bins)
+    # At exact ranks avoid subtracting a distant neighbor with zero weight.
+    upper = X_sorted[:, idx + (remainder != 0)]
+    weight = remainder / n_bins
+    with np.errstate(over='ignore'):
+        edges = lower + (upper - lower) * weight
+    # Opposite signs can give an infinite span even for finite observations.
+    i, j = np.nonzero(np.isinf(edges))
+    edges[i, j] = lower[i, j] * (1 - weight[j]) + upper[i, j] * weight[j]
+    # With right-closed bins an interpolated edge must exclude the upper value.
+    rounded_up = (edges >= upper) & (lower < upper)
+    edges[rounded_up] = np.nextafter(upper[rounded_up], lower[rounded_up])
+    return edges
 
 
 def segmentation(
