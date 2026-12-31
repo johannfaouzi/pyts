@@ -94,12 +94,23 @@ def _recurrence_plot_dimn(
     X_dist = np.empty((n_samples, n_trajectories, n_trajectories))
     for i in prange(n_samples):
         for j in prange(n_trajectories):
-            for k in range(n_trajectories):
+            X_dist[i, j, j] = 0.0
+            for k in range(j + 1, n_trajectories):
                 total = 0.0
                 for d in range(dimension):
                     diff = _absolute_difference(X_traj[i, j, d], X_traj[i, k, d])
                     total += diff * diff
-                X_dist[i, j, k] = np.sqrt(total)
+                if total < np.finfo(np.float64).tiny or np.isinf(total):
+                    # Squaring can underflow or overflow even for a
+                    # representable norm. Only rescale exceptional pairs.
+                    distance = 0.0
+                    for d in range(dimension):
+                        diff = _absolute_difference(X_traj[i, j, d], X_traj[i, k, d])
+                        distance = np.hypot(distance, diff)
+                else:
+                    distance = np.sqrt(total)
+                X_dist[i, j, k] = distance
+                X_dist[i, k, j] = distance
     return X_dist
 
 

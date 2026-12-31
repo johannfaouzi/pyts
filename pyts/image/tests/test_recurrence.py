@@ -313,6 +313,16 @@ def test_integer_dtype_full_range(dtype, dimension):
     np.testing.assert_allclose(actual[0], expected, rtol=1e-15, atol=0)
 
 
+@pytest.mark.parametrize('scale', [1e-200, 1e-160, 1e200])
+def test_recurrence_plot_extreme_float_distances(scale):
+    """Distances stay representable even when their squares do not."""
+    # The trajectories [0, 3] and [3, 7] differ by [3, 4].
+    series = np.array([[0.0, 3.0, 7.0]]) * scale
+    distances = RecurrencePlot(dimension=2).transform(series)
+    expected = np.array([[[0.0, 5.0], [5.0, 0.0]]]) * scale
+    np.testing.assert_allclose(distances, expected, atol=0, rtol=1e-14)
+
+
 @pytest.mark.parametrize('dtype', [np.uint64, np.longdouble])
 @pytest.mark.parametrize('dimension', [1, 3])
 def test_fallback_numeric_dtypes(dtype, dimension):
