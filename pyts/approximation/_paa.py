@@ -35,7 +35,13 @@ def _paa(
     X_paa = np.empty((n_samples, n_timestamps_new))
     for i in prange(n_samples):
         for j in prange(n_timestamps_new):
-            X_paa[i, j] = np.mean(X[i, start[j] : end[j]])
+            window = X[i, start[j] : end[j]]
+            value = np.mean(window)
+            if not np.isfinite(value):
+                # The sum can overflow even though the window mean is finite.
+                scale = np.max(np.abs(window))
+                value = scale * np.mean(window / scale)
+            X_paa[i, j] = value
     return X_paa
 
 

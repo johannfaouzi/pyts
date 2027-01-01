@@ -142,3 +142,10 @@ def test_actual_results(params, arr_desired):
     """Test that the actual results are the expected ones."""
     arr_actual = PiecewiseAggregateApproximation(**params).fit_transform(X)
     np.testing.assert_allclose(arr_actual, arr_desired, atol=1e-5, rtol=0.0)
+
+
+def test_paa_finite_mean_after_sum_overflow():
+    scale = 2.0**1023
+    x = scale * np.array([[1.0, 1.0, 1.0, -0.5, -1.0, -1.0]])
+    result = PiecewiseAggregateApproximation(window_size=2).transform(x)
+    np.testing.assert_array_equal(result / scale, [[1.0, 0.25, -1.0]])
